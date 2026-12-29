@@ -1,0 +1,6 @@
+{
+  "name": "MINI CRAFT",
+  "description": "Full-scale 3D voxel sandbox survival and creative game with procedural biomes, dynamic sky, tools, crafting, creatures, AI, audio, and local world saves.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
