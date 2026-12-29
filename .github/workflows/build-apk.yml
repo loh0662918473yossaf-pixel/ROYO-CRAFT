@@ -85,9 +85,9 @@ jobs:
             chmod +x "$SDKMANAGER"
           fi
 
-          # Find and install API 37.0 platform + build-tools (check stable, beta, canary channels)
+          # Find and install API 37.0 platform + build-tools (check stable, beta, dev, canary channels)
           INSTALLED=0
-          for CH in 0 1 2; do
+          for CH in 0 1 2 3; do
             SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel="$CH" 2>/dev/null || true)"
             PLATFORM_PKG=""
             BT_PKG=""
@@ -103,7 +103,7 @@ jobs:
             fi
             if [ -n "$PLATFORM_PKG" ]; then
               echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG:-build-tools;36.0.0} (channel=${CH})"
-              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel="$CH" --install "platform-tools" "$PLATFORM_PKG" "${BT_PKG:-build-tools;36.0.0}"
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel="$CH" "platform-tools" "$PLATFORM_PKG" "${BT_PKG:-build-tools;36.0.0}"
               INSTALLED=1
               break
             fi
@@ -111,7 +111,7 @@ jobs:
 
           if [ "$INSTALLED" -ne 1 ]; then
             echo "Fallback install of platform-tools, platforms;android-37.0, build-tools;36.0.0"
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=2 --install "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
           fi
 
           # Bridge android-37 <-> android-37.0 directory lookup mismatch if needed
