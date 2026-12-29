@@ -52,6 +52,8 @@ import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.GameMode
 import com.example.minicraft.core.Strings
 import com.example.minicraft.core.WorldSummary
+import com.example.minicraft.ui.components.RoyoGlassPanel
+import com.example.minicraft.ui.components.WorldBiomePreviewBanner
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DiamondCyan
 import com.example.ui.theme.EmeraldPrimary
@@ -156,28 +158,22 @@ fun WorldSelectScreen(
                 ) {
                     items(worlds, key = { it.id }) { world ->
                         val worldBackups = backups.filter { it.worldId == world.id }
-                        Surface(
-                            color = SlateCard.copy(alpha = 0.92f),
-                            border = BorderStroke(1.dp, SlateBorder),
-                            shape = RoundedCornerShape(14.dp),
+                        RoyoGlassPanel(
+                            accentBorder = modeColor(world.mode).copy(alpha = 0.65f),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onPlayWorld(world.id) }
                                 .testTag("world_card_${world.id}"),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Surface(
-                                    color = modeColor(world.mode).copy(alpha = 0.2f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.size(46.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Public, contentDescription = null, tint = modeColor(world.mode))
-                                    }
-                                }
+                                WorldBiomePreviewBanner(
+                                    seed = world.seed,
+                                    mode = world.mode,
+                                    modifier = Modifier.width(84.dp).height(54.dp),
+                                )
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(world.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)

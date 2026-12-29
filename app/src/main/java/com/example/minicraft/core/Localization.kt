@@ -187,23 +187,29 @@ object Strings {
     // About
     fun aboutTitle(l: AppLanguage) = LocalizedText("عن ROYO CRAFT ™", "About ROYO CRAFT ™").get(l)
     fun aboutBody(l: AppLanguage) = LocalizedText(
-        "عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 2.0 أصلي (الإصدار 3.0.0 — تحديث الرسومات الفائقة والعالم الحي).\n\n" +
-            "أبرز الميزات:\n" +
-            "• خامات 512×512 (32px/مكعب) مع خرائط نتوءات إجرائية (Normal Maps)، تمايز مادي للحجر/الخشب/الزجاج/الماء/الذهب/الألماس، وتوهج خفيف (Bloom).\n" +
-            "• فصل كامل بين رندر المياه المتحركة (أمواج + Fresnel + Caustics + رغوة) والزجاج/الجليد الشفاف، مع قبة سماء متدرجة وطيور وسحب متحركة.\n" +
-            "• عالم حي: أعشاب وزهور وشجيرات وفطر مضيء وأعشاب مائية تتمايل بالرياح، شلالات جبلية، أوراق متساقطة، فراشات ويراعات، وظلام كهوف مع إضاءة المشعل.\n" +
-            "• ملف رسومات مخصص (Custom) مع إحصائيات Draw Calls/Triangles الحية، كاميرا سينمائية، وصوت محيطي يتفاعل مع البيئة والطقس.\n" +
-            "• لعب جماعي محلي (Wi-Fi/Hotspot)، نسخ احتياطية SHA-256، تجارة، زراعة، تطوير، مهام، ومعركة حارس الأوبسيديان.\n" +
-            "• اللعب السحابي ونظام التحديثات: البنية جاهزة ومغلقة حالياً (قيد التطوير).",
-        "A full-scale 3D voxel sandbox game powered by a native OpenGL ES 2.0 / GLSL ES 1.00 engine (v3.0.0 — Ultra Graphics & Living World).\n\n" +
-            "Highlights:\n" +
-            "• 512×512 procedural atlas (32px/tile) with Sobel normal relief maps, per-material specular response, AO & sky exposure, and subtle emissive bloom.\n" +
-            "• Separate render passes for multi-wave animated Water (Fresnel, caustics, foam) vs crisp reflective Glass/Ice, plus atmospheric Sky Dome, clouds & gliding birds.\n" +
-            "• Living world flora: wind-swaying grass, wildflowers, shrubs, glow mushrooms, aquatic kelp, cliff waterfalls, falling leaves, fireflies/butterflies, and dynamic torch light.\n" +
-            "• Custom graphics profile with live Draw Calls/Triangles telemetry, cinematic dynamic FOV/shake camera, and biome-reactive ambient soundscape.\n" +
-            "• Offline LAN/Hotspot multiplayer, SHA-256 backups, trading, farming, enchanting, quests, and the Obsidian Warden boss.\n" +
-            "• Cloud Gaming & Updates: architectures ready and strictly locked (under development)."
+        "عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 2.0 / GLSL ES 1.00 أصلي (الإصدار 4.0.0 — الثورة البصرية الشاملة).\n\n" +
+            "أبرز ترقيات v4.0.0:\n" +
+            "• إضاءة متعددة المصادر (حتى 4 مصادر عالمية + ضوء المشعل المحمول)، إضاءة محيطية نصف كروية، تعرّض ديناميكي، وأشعة شمس حجمية (God Rays).\n" +
+            "• شخصيات وكائنات مفصلية ثلاثية الأبعاد بملامح وجه حقيقية (عيون بحدقة وبؤبؤ وجفون ترمش، حواجب، أنوف ومناقير، أفواه وأسنان، ذيول وأجنحة، وتنوع شكلي بين الأفراد) مع ظلال تلامس ناعمة.\n" +
+            "• واجهة Dark Fantasy Glassmorphism مع نظام حركة موحد (Motion Engine)، شعار ROYO CRAFT ™، بطاقات عوالم مصوّرة، وإعدادات مصنّفة جانبياً.\n" +
+            "• لقطة كاميرا سينمائية افتتاحية اختيارية عند دخول العالم مع زر تخطي فوري.\n" +
+            "• جميع أنظمة اللعب واللعب الجماعي المحلي والنسخ الاحتياطي SHA-256 والأنظمة المقفلة (السحابي والتحديثات) محفوظة بالكامل.",
+        "A full-scale 3D voxel sandbox game powered by a native OpenGL ES 2.0 / GLSL ES 1.00 engine (v4.0.0 — Total Visual Revolution).\n\n" +
+            "v4.0.0 Highlights:\n" +
+            "• Multi-source dynamic lighting (up to 4 placed world lights + held torch), hemisphere GI wrap, dynamic exposure, and sky-dome volumetric God Rays.\n" +
+            "• Articulated 3D voxel characters & creatures with detailed faces (sclera, irises, pupils, blinking eyelids, brows, noses/beaks, mouths/teeth, ears/horns/tails, individual variants) and contact shadows.\n" +
+            "• Dark Fantasy Glassmorphism UI with unified Motion Engine, ROYO CRAFT ™ emblem logo, visual biome world cards, and categorized side-rail settings.\n" +
+            "• Optional cinematic world-entry camera flyover with instant skip button.\n" +
+            "• All gameplay, offline LAN multiplayer, SHA-256 backups, and locked Cloud/Updates systems remain intact."
     ).get(l)
+
+    fun worldIntroCinematic(l: AppLanguage) = LocalizedText("مقدمة سينمائية عند دخول العالم", "World Entry Cinematic Flyover").get(l)
+    fun skipIntro(l: AppLanguage) = LocalizedText("تخطي المقدمة", "SKIP INTRO").get(l)
+    fun settingsCatGraphics(l: AppLanguage) = LocalizedText("الرسومات", "Graphics").get(l)
+    fun settingsCatCamera(l: AppLanguage) = LocalizedText("الكاميرا والإضاءة", "Camera").get(l)
+    fun settingsCatAudio(l: AppLanguage) = LocalizedText("الصوت", "Audio").get(l)
+    fun settingsCatControls(l: AppLanguage) = LocalizedText("التحكم", "Controls").get(l)
+    fun settingsCatSystem(l: AppLanguage) = LocalizedText("النظام واللغة", "System").get(l)
 
     // Feedback & Events
     fun levelLabel(l: AppLanguage, lvl: Int) = LocalizedText("مستوى $lvl", "LVL $lvl").get(l)

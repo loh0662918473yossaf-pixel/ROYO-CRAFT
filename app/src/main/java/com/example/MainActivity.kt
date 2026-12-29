@@ -1,5 +1,7 @@
 package com.example
 
+import android.app.ActivityManager
+import android.content.Context
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.WindowManager
@@ -7,6 +9,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,12 +76,19 @@ class MainActivity : ComponentActivity() {
             val layoutDir = if (state.settings.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             var settingsReturnRoute by remember { mutableStateOf(ScreenRoute.TITLE) }
 
+            val supportsEs30 = remember {
+                runCatching {
+                    val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                    (am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0x20000) >= 0x30000
+                }.getOrDefault(false)
+            }
+
             val glView = remember {
                 GLSurfaceView(this).apply {
-                    setEGLContextClientVersion(2)
+                    setEGLContextClientVersion(if (supportsEs30) 3 else 2)
                     setEGLConfigChooser(8, 8, 8, 8, 16, 0)
                     preserveEGLContextOnPause = true
-                    setRenderer(MiniCraftRenderer(viewModel.engine))
+                    setRenderer(MiniCraftRenderer(viewModel.engine, preferEs30 = supportsEs30))
                     renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
                 }
             }
@@ -99,8 +117,20 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                         )
 
-                        when (state.screen) {
-                            ScreenRoute.TITLE -> TitleScreen(
+                        AnimatedContent(
+                            targetState = state.screen,
+                            transitionSpec = {
+                                val fadeMs = 220
+                                (fadeIn(tween(fadeMs, easing = FastOutSlowInEasing)) +
+                                    scaleIn(initialScale = 0.965f, animationSpec = tween(fadeMs, easing = FastOutSlowInEasing)) +
+                                    slideInHorizontally(tween(fadeMs, easing = FastOutSlowInEasing)) { it / 28 }) togetherWith
+                                    (fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+                                        slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -it / 36 })
+                            },
+                            label = "royoScreenTransition",
+                        ) { route ->
+                            when (route) {
+                                ScreenRoute.TITLE -> TitleScreen(
                                 language = state.settings.language,
                                 onSinglePlayer = { viewModel.quickPlay() },
                                 onMultiplayer = { viewModel.navigateTo(ScreenRoute.MULTIPLAYER) },
@@ -199,6 +229,7 @@ class MainActivity : ComponentActivity() {
                                     onSelectSlot = { viewModel.selectHotbar(it) },
                                     onToggleCamera = { viewModel.toggleCamera() },
                                     onToggleFly = { viewModel.toggleFly() },
+                                    onSkipIntro = { viewModel.skipWorldIntro() },
                                 )
                                 if (state.isInventoryOpen) {
                                     InventoryCraftingDialog(
@@ -238,6 +269,7 @@ class MainActivity : ComponentActivity() {
                                 onRespawn = { viewModel.respawn() },
                                 onMainMenu = { viewModel.saveAndReturnToTitle() },
                             )
+                            }
                         }
                     }
                 }

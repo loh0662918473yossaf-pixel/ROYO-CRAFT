@@ -103,11 +103,23 @@ class SmartGraphicsEngine(private val context: Context?) {
         return profile
     }
 
-    fun updateRenderStats(drawCalls: Int, visibleChunks: Int, totalTriangles: Int) {
+    fun updateRenderStats(
+        drawCalls: Int,
+        visibleChunks: Int,
+        totalTriangles: Int,
+        worldLightsCount: Int = 0,
+        graphicsBackend: String = profile.graphicsBackend,
+        shadowMapSize: Int = profile.shadowMapSize,
+        vboChunks: Int = profile.vboChunks,
+    ) {
         profile = profile.copy(
             drawCalls = drawCalls,
             visibleChunks = visibleChunks,
             totalTriangles = totalTriangles,
+            worldLightsCount = worldLightsCount,
+            graphicsBackend = graphicsBackend,
+            shadowMapSize = shadowMapSize,
+            vboChunks = vboChunks,
         )
     }
 

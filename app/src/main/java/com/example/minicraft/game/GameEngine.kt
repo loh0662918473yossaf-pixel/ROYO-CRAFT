@@ -109,6 +109,23 @@ class GameEngine(private val context: Context?) {
     private var villageTraderCheckTimer: Float = 0f
     private var livingParticleTimer: Float = 0f
 
+    // v4.0.0 Dynamic World Point Lights (up to 4 nearest glowing blocks)
+    val worldLightPos = FloatArray(12)
+    val worldLightCol = FloatArray(12)
+    val worldLightRad = FloatArray(4)
+    @Volatile var worldLightCount: Int = 0
+    private var lightScanTimer: Float = 0f
+
+    // v4.0.0 Dynamic Exposure Adaptation (bright valleys -> dark caves)
+    @Volatile var currentExposure: Float = 1.0f
+
+    // v4.0.0 Optional Cinematic World Entry Flyover
+    val worldIntroDuration: Float = 4.2f
+    @Volatile var worldIntroTimer: Float = 0f
+    @Volatile var worldIntroActive: Boolean = false
+    val worldIntroProgress: Float
+        get() = if (!worldIntroActive) 1f else (1f - (worldIntroTimer / worldIntroDuration)).coerceIn(0f, 1f)
+
     // Callbacks
     var onHudSnapshot: ((GameHudState) -> Unit)? = null
     var onAutoSaveRequested: (() -> Unit)? = null
@@ -273,6 +290,9 @@ class GameEngine(private val context: Context?) {
         }
         selectedSlot = 0
         breakProgress = 0f; hurtFlash = 0f; fishingCast = false; isInventoryOpen = false
+        lightScanTimer = 0f
+        currentExposure = 1.0f
+        startWorldIntroIfEnabled()
 
         screenRoute = ScreenRoute.PLAYING
         audioEngine.startMusic()
@@ -316,10 +336,91 @@ class GameEngine(private val context: Context?) {
             }
         }
         breakProgress = 0f; hurtFlash = 0f; fishingCast = false; isInventoryOpen = false
+        lightScanTimer = 0f
+        currentExposure = 1.0f
+        startWorldIntroIfEnabled()
 
         screenRoute = ScreenRoute.PLAYING
         audioEngine.startMusic()
         pushHudSnapshot(60)
+    }
+
+    private fun startWorldIntroIfEnabled() {
+        if (settings.worldIntroCinematic) {
+            worldIntroTimer = worldIntroDuration
+            worldIntroActive = true
+        } else {
+            worldIntroTimer = 0f
+            worldIntroActive = false
+        }
+    }
+
+    fun skipWorldIntro() {
+        worldIntroTimer = 0f
+        worldIntroActive = false
+    }
+
+    fun scanNearbyWorldLights() {
+        val px = floor(player.x).toInt()
+        val py = floor(player.y).toInt()
+        val pz = floor(player.z).toInt()
+        var found = 0
+        val bestDist = FloatArray(4) { Float.MAX_VALUE }
+        val rXZ = 10
+        val rY = 5
+        for (dy in -rY..rY) {
+            val wy = py + dy
+            if (wy < 1 || wy >= com.example.minicraft.world.Chunk.SIZE_Y - 1) continue
+            for (dz in -rXZ..rXZ) {
+                val wz = pz + dz
+                for (dx in -rXZ..rXZ) {
+                    val wx = px + dx
+                    val b = world.getBlock(wx, wy, wz)
+                    val radius = when (b) {
+                        BlockType.LAVA -> 13.5f
+                        BlockType.TORCH -> 11.5f
+                        BlockType.BOSS_ALTAR -> 11.0f
+                        BlockType.ENCHANT_TABLE -> 8.5f
+                        BlockType.MUSHROOM -> 6.0f
+                        else -> continue
+                    }
+                    val d2 = (dx * dx + dy * dy + dz * dz).toFloat()
+                    var worstIdx = -1
+                    var worstD = -1f
+                    if (found < 4) {
+                        worstIdx = found
+                        found++
+                    } else {
+                        for (i in 0 until 4) {
+                            if (bestDist[i] > worstD) {
+                                worstD = bestDist[i]
+                                worstIdx = i
+                            }
+                        }
+                        if (d2 >= worstD) continue
+                    }
+                    bestDist[worstIdx] = d2
+                    worldLightPos[worstIdx * 3] = wx + 0.5f
+                    worldLightPos[worstIdx * 3 + 1] = wy + 0.65f
+                    worldLightPos[worstIdx * 3 + 2] = wz + 0.5f
+                    worldLightRad[worstIdx] = radius
+                    when (b) {
+                        BlockType.LAVA -> { worldLightCol[worstIdx * 3] = 1.0f; worldLightCol[worstIdx * 3 + 1] = 0.42f; worldLightCol[worstIdx * 3 + 2] = 0.12f }
+                        BlockType.TORCH -> { worldLightCol[worstIdx * 3] = 1.0f; worldLightCol[worstIdx * 3 + 1] = 0.72f; worldLightCol[worstIdx * 3 + 2] = 0.30f }
+                        BlockType.BOSS_ALTAR -> { worldLightCol[worstIdx * 3] = 0.96f; worldLightCol[worstIdx * 3 + 1] = 0.24f; worldLightCol[worstIdx * 3 + 2] = 0.52f }
+                        BlockType.ENCHANT_TABLE -> { worldLightCol[worstIdx * 3] = 0.32f; worldLightCol[worstIdx * 3 + 1] = 0.78f; worldLightCol[worstIdx * 3 + 2] = 1.0f }
+                        else -> { worldLightCol[worstIdx * 3] = 0.35f; worldLightCol[worstIdx * 3 + 1] = 0.92f; worldLightCol[worstIdx * 3 + 2] = 0.66f }
+                    }
+                }
+            }
+        }
+        for (i in found until 4) {
+            worldLightRad[i] = 0f
+            worldLightCol[i * 3] = 0f
+            worldLightCol[i * 3 + 1] = 0f
+            worldLightCol[i * 3 + 2] = 0f
+        }
+        worldLightCount = found
     }
 
     fun snapshotSlots(): List<InventorySlot?> = synchronized(slotLock) { allSlots.toList() }
@@ -415,6 +516,38 @@ class GameEngine(private val context: Context?) {
 
         // Day/night cycle
         timeOfDay = (timeOfDay + dt / 360f) % 1f
+
+        // Tick cinematic world entry flyover; auto-skip if player starts moving/acting
+        if (worldIntroActive) {
+            if (kotlin.math.abs(moveForward) > 0.1f || kotlin.math.abs(moveRight) > 0.1f || jumpHeld || mineHeld) {
+                skipWorldIntro()
+            } else {
+                worldIntroTimer -= dt
+                if (worldIntroTimer <= 0f) {
+                    skipWorldIntro()
+                }
+            }
+        }
+
+        // Periodically scan nearest glowing world blocks for multi-source shader lighting
+        lightScanTimer -= dt
+        if (lightScanTimer <= 0f) {
+            lightScanTimer = 0.35f
+            scanNearbyWorldLights()
+        }
+
+        // Smooth dynamic exposure adaptation between open daylight and dark caves
+        val pxInt = floor(player.x).toInt()
+        val pzInt = floor(player.z).toInt()
+        val surfaceY = world.getHighestSolidY(pxInt, pzInt)
+        val inCave = player.y < surfaceY - 2f
+        val targetExposure = when {
+            player.isEyeUnderwater -> 1.12f
+            inCave -> 1.24f
+            isNight() -> 1.14f
+            else -> 0.96f
+        }
+        currentExposure += (targetExposure - currentExposure) * (dt * 2.2f).coerceIn(0f, 1f)
 
         // Dynamic Weather System
         weatherTimer -= dt
@@ -1206,6 +1339,7 @@ class GameEngine(private val context: Context?) {
                 toastMessage = toastText,
                 isInventoryOpen = isInventoryOpen,
                 isFishingCast = fishingCast,
+                worldIntroActive = worldIntroActive,
                 minimapBlips = if (settings.showMinimap) buildMinimapBlips() else emptyList(),
                 stats = playerStats,
                 quests = ProgressionSystem.buildQuestStates(playerStats, claimedQuests),

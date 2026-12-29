@@ -1,6 +1,12 @@
 package com.example.minicraft.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,6 +66,7 @@ import com.example.minicraft.game.CraftingSystem
 import com.example.minicraft.game.ProgressionSystem
 import com.example.minicraft.game.VillagerTrade
 import com.example.minicraft.ui.components.ItemIcon
+import com.example.minicraft.ui.components.RoyoGlassPanel
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.ArmorSteel
 import com.example.ui.theme.DiamondCyan
@@ -100,10 +107,10 @@ fun InventoryCraftingDialog(
             .padding(14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            color = SlateCard,
-            border = BorderStroke(1.5.dp, SlateBorder),
-            shape = RoundedCornerShape(18.dp),
+        RoyoGlassPanel(
+            cornerRadius = 18.dp,
+            accentBorder = DiamondCyan.copy(alpha = 0.55f),
+            fillAlpha = 0.92f,
             modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f),
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
@@ -144,7 +151,17 @@ fun InventoryCraftingDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                when (tab) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(120, easing = FastOutSlowInEasing))
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = "invTabTransition",
+                ) { activeTab ->
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        when (activeTab) {
                     0 -> {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(9),
@@ -332,6 +349,8 @@ fun InventoryCraftingDialog(
                                     ) { Text(if (q.claimed) Strings.claimed(lang) else Strings.claimReward(lang)) }
                                 }
                             }
+                        }
+                    }
                         }
                     }
                 }

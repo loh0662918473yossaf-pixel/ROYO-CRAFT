@@ -274,6 +274,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleFly() = engine.toggleFly()
     fun respawn() = engine.respawnPlayer()
+    fun skipWorldIntro() {
+        engine.skipWorldIntro()
+        _hudState.update { it.copy(worldIntroActive = false) }
+    }
 
     fun saveAndReturnToTitle() {
         saveCurrentWorld(showFeedback = false)

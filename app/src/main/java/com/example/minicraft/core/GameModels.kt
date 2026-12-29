@@ -195,6 +195,7 @@ data class GameSettings(
     val actionOffsetY: Float = 0f,
     val playerName: String = "Player",
     val cinematicCamera: Boolean = true,
+    val worldIntroCinematic: Boolean = true,
     val customGraphics: CustomGraphicsConfig = CustomGraphicsConfig(),
 )
 
@@ -289,6 +290,10 @@ data class HardwareProfileUi(
     val drawCalls: Int = 0,
     val visibleChunks: Int = 0,
     val totalTriangles: Int = 0,
+    val worldLightsCount: Int = 0,
+    val graphicsBackend: String = "GLES 2.0 Fallback",
+    val shadowMapSize: Int = 0,
+    val vboChunks: Int = 0,
 )
 
 data class PlayerStatsUi(
@@ -383,6 +388,7 @@ data class GameHudState(
     val toastMessage: String? = null,
     val isInventoryOpen: Boolean = false,
     val isFishingCast: Boolean = false,
+    val worldIntroActive: Boolean = false,
     val minimapBlips: List<MinimapBlip> = emptyList(),
     val stats: PlayerStatsUi = PlayerStatsUi(),
     val quests: List<QuestProgressUi> = emptyList(),

@@ -96,6 +96,7 @@ class WorldRepository(
             actionOffsetY = e.actionOffsetY.coerceIn(-120f, 120f),
             playerName = e.playerName.ifBlank { "Player" }.take(18),
             cinematicCamera = e.cinematicCamera,
+            worldIntroCinematic = e.worldIntroCinematic,
             customGraphics = CustomGraphicsConfig.deserialize(e.customGraphicsSerialized),
         )
     }
@@ -126,6 +127,7 @@ class WorldRepository(
                 actionOffsetY = s.actionOffsetY,
                 playerName = s.playerName.ifBlank { "Player" }.take(18),
                 cinematicCamera = s.cinematicCamera,
+                worldIntroCinematic = s.worldIntroCinematic,
                 customGraphicsSerialized = s.customGraphics.serialize(),
             )
         )

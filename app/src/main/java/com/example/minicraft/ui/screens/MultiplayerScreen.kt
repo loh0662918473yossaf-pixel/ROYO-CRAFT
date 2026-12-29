@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.MultiplayerUiState
 import com.example.minicraft.core.Strings
+import com.example.minicraft.ui.components.RoyoGlassPanel
+import com.example.minicraft.ui.components.RoyoStatusPulse
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.DiamondCyan
 import com.example.ui.theme.EmeraldPrimary
@@ -108,16 +110,22 @@ fun MultiplayerScreen(
                 Surface(
                     color = if (mpState.isConnected) EmeraldPrimary.copy(alpha = 0.22f) else SlateCard,
                     border = BorderStroke(1.dp, if (mpState.isConnected) EmeraldPrimary else SlateBorder),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
-                    Text(
-                        text = if (mpState.isHosting) "HOST • ${mpState.localIp}:${mpState.port}"
-                        else if (mpState.isConnected) "ONLINE • ${mpState.connectedPlayers.size + 1}"
-                        else "LAN / HOTSPOT",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (mpState.isConnected) EmeraldPrimary else DiamondCyan,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        RoyoStatusPulse(active = mpState.isConnected || mpState.isHosting)
+                        Text(
+                            text = if (mpState.isHosting) "HOST • ${mpState.localIp}:${mpState.port}"
+                            else if (mpState.isConnected) "ONLINE • ${mpState.connectedPlayers.size + 1}"
+                            else "LAN / HOTSPOT",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (mpState.isConnected) EmeraldPrimary else DiamondCyan,
+                        )
+                    }
                 }
             }
 
@@ -139,10 +147,8 @@ fun MultiplayerScreen(
             // Two-column landscape layout
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Left column: Controls & Join form
-                Surface(
-                    color = SlateCard.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, SlateBorder),
-                    shape = RoundedCornerShape(14.dp),
+                RoyoGlassPanel(
+                    accentBorder = EmeraldPrimary.copy(alpha = 0.45f),
                     modifier = Modifier.weight(1.1f).fillMaxSize(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -239,10 +245,8 @@ fun MultiplayerScreen(
                 }
 
                 // Right column: Discovered LAN Rooms & Connected Players
-                Surface(
-                    color = SlateCard.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, SlateBorder),
-                    shape = RoundedCornerShape(14.dp),
+                RoyoGlassPanel(
+                    accentBorder = DiamondCyan.copy(alpha = 0.45f),
                     modifier = Modifier.weight(0.95f).fillMaxSize(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

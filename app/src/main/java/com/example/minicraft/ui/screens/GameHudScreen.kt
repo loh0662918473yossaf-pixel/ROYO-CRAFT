@@ -97,6 +97,7 @@ fun GameHudScreen(
     onSelectSlot: (Int) -> Unit,
     onToggleCamera: () -> Unit,
     onToggleFly: () -> Unit,
+    onSkipIntro: () -> Unit = {},
 ) {
     BackHandler(onBack = onPause)
     val lang = state.settings.language
@@ -150,8 +151,40 @@ fun GameHudScreen(
                 }
         )
 
-        // Center Crosshair + Circular Mining Progress Indicator
-        Box(modifier = Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
+        // Floating Skip Intro pill during cinematic world entry flyover
+        AnimatedVisibility(
+            visible = state.worldIntroActive,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .padding(top = 18.dp),
+        ) {
+            Surface(
+                onClick = onSkipIntro,
+                color = OverlayGlass,
+                border = BorderStroke(1.5.dp, DiamondCyan.copy(alpha = 0.8f)),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.height(48.dp).testTag("hud_skip_intro_btn"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                ) {
+                    Text(
+                        text = Strings.skipIntro(lang),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = DiamondCyan,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        // Center Crosshair + Circular Mining Progress Indicator (hidden during intro flyover)
+        if (!state.worldIntroActive) Box(modifier = Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
             Canvas(modifier = Modifier.size(38.dp)) {
                 val cx = size.width / 2f
                 val cy = size.height / 2f

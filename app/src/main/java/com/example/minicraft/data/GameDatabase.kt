@@ -65,6 +65,7 @@ data class SettingsEntity(
     val actionOffsetY: Float = 0f,
     val playerName: String = "Player",
     val cinematicCamera: Boolean = true,
+    val worldIntroCinematic: Boolean = true,
     val customGraphicsSerialized: String = "",
 )
 
@@ -142,7 +143,7 @@ interface GameDao {
 
 @Database(
     entities = [WorldEntity::class, SettingsEntity::class, WorldBackupEntity::class, ProgressEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class GameDatabase : RoomDatabase() {
@@ -204,6 +205,12 @@ abstract class GameDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE settings ADD COLUMN worldIntroCinematic INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         @Volatile
         private var INSTANCE: GameDatabase? = null
 
@@ -213,7 +220,7 @@ abstract class GameDatabase : RoomDatabase() {
                     context.applicationContext,
                     GameDatabase::class.java,
                     "minicraft.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
     }
 }
