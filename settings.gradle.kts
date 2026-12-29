@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "MINI CRAFT"
+rootProject.name = "ROYO CRAFT"
 
 include(":app")

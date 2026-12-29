@@ -213,7 +213,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         updateSettings(engine.settings.copy(playerName = cleanName))
         val targetWorld = _hudState.value.activeWorld ?: _hudState.value.worlds.firstOrNull()
         val seed = targetWorld?.seed ?: 202607L
-        val worldName = targetWorld?.name ?: "MINI CRAFT LAN"
+        val worldName = targetWorld?.name ?: "ROYO CRAFT ™ LAN"
         val boundPort = engine.multiplayer.startHosting(cleanName, worldName, seed)
         if (boundPort > 0) {
             if (_hudState.value.activeWorld == null) {

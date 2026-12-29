@@ -185,7 +185,7 @@ object Strings {
     ).get(l)
 
     // About
-    fun aboutTitle(l: AppLanguage) = LocalizedText("عن MINI CRAFT", "About MINI CRAFT").get(l)
+    fun aboutTitle(l: AppLanguage) = LocalizedText("عن ROYO CRAFT ™", "About ROYO CRAFT ™").get(l)
     fun aboutBody(l: AppLanguage) = LocalizedText(
         "عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 2.0 أصلي (الإصدار 3.0.0 — تحديث الرسومات الفائقة والعالم الحي).\n\n" +
             "أبرز الميزات:\n" +

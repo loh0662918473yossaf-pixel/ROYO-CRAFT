@@ -141,7 +141,7 @@ fun TitleScreen(
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Text(
-                text = "MINI CRAFT",
+                text = "ROYO CRAFT ™",
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = (42 * scale).sp,
                     shadow = Shadow(

@@ -406,7 +406,7 @@ fun AboutScreen(language: AppLanguage, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("MINI CRAFT • v3.0.0", style = MaterialTheme.typography.displayLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize), color = EmeraldPrimary)
+                    Text("ROYO CRAFT ™ • v3.0.0", style = MaterialTheme.typography.displayLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize), color = EmeraldPrimary)
                     Text(Strings.aboutBody(language), style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
                 }
             }

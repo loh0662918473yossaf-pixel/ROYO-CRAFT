@@ -69,7 +69,7 @@ class LanMultiplayerManager {
     @Volatile var lastError: String? = null
         private set
     @Volatile var worldSeed: Long = 0L
-    @Volatile var worldName: String = "MINI CRAFT"
+    @Volatile var worldName: String = "ROYO CRAFT ™"
 
     // Callbacks wired into GameEngine
     var onRemoteBlockEdit: ((x: Int, y: Int, z: Int, block: BlockType) -> Unit)? = null

@@ -67,8 +67,8 @@ class DefaultUpdateManager(
         ReleaseNoteEntry(
             version = "1.0.0",
             dateLabel = "2026-12",
-            titleAr = "الإطلاق الأول لـ MINI CRAFT",
-            titleEn = "MINI CRAFT Initial Launch",
+            titleAr = "الإطلاق الأول لـ ROYO CRAFT ™",
+            titleEn = "ROYO CRAFT ™ Initial Launch",
             itemsAr = listOf(
                 "محرك OpenGL ES 2.0 ثلاثي الأبعاد مع 24+ مكعباً وإضاءة ديناميكية.",
                 "9 بيئات طبيعية وكهوف ومحيطات وطقس متغير.",
