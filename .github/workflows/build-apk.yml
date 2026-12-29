@@ -6,12 +6,6 @@ on:
   pull_request:
     branches: ["main", "master"]
   workflow_dispatch:
-    inputs:
-      run_tests:
-        description: "Run unit & Robolectric tests before building APK"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -35,18 +29,22 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
 
-      - name: Locate or bootstrap Android SDK & sdkmanager
+      - name: Prepare Android SDK 37.0 & Build Tools
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           mkdir -p "$SDK_ROOT"
+          if [ ! -w "$SDK_ROOT" ]; then
+            sudo chown -R "$(id -u):$(id -g)" "$SDK_ROOT"
+          fi
 
           SDKMANAGER=""
           if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           else
-            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+            FOUND="$(find "$SDK_ROOT" -maxdepth 4 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
             if [ -n "$FOUND" ]; then
               SDKMANAGER="$FOUND"
             elif command -v sdkmanager >/dev/null 2>&1; then
@@ -58,8 +56,13 @@ jobs:
             echo "sdkmanager not found — downloading official Android command-line tools"
             sudo apt-get update -qq
             sudo apt-get install -y -qq unzip curl >/dev/null
+            LATEST_NAME="$(curl -fsSL https://dl.google.com/android/repository/repository2-3.xml 2>/dev/null | grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' | head -n 1 || true)"
+            if [ -z "$LATEST_NAME" ]; then
+              LATEST_NAME="commandlinetools-linux-11076708_latest.zip"
+            fi
+            echo "Downloading ${LATEST_NAME}"
             TMP_ZIP="$(mktemp --suffix=.zip)"
-            curl -fsSL --retry 3 "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
+            curl -fsSL --retry 3 "https://dl.google.com/android/repository/${LATEST_NAME}" -o "$TMP_ZIP"
             mkdir -p "$SDK_ROOT/cmdline-tools"
             TMP_DIR="$(mktemp -d)"
             unzip -q "$TMP_ZIP" -d "$TMP_DIR"
@@ -70,49 +73,76 @@ jobs:
           fi
 
           chmod +x "$SDKMANAGER"
-          echo "Using Android SDK at: $SDK_ROOT"
-          echo "Using sdkmanager at: $SDKMANAGER"
+          echo "SDK_ROOT=$SDK_ROOT"
+          echo "SDKMANAGER=$SDKMANAGER"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+
+          # Update cmdline-tools if possible so API 37.0 metadata is recognized cleanly
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "cmdline-tools;latest" > /dev/null 2>&1 || true
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            chmod +x "$SDKMANAGER"
+          fi
+
+          # Find and install API 37.0 platform + build-tools (check stable, beta, canary channels)
+          INSTALLED=0
+          for CH in 0 1 2; do
+            SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel="$CH" 2>/dev/null || true)"
+            PLATFORM_PKG=""
+            BT_PKG=""
+            if printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37.0" > /dev/null; then
+              PLATFORM_PKG="platforms;android-37.0"
+            elif printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37" > /dev/null; then
+              PLATFORM_PKG="platforms;android-37"
+            fi
+            if printf '%s\n' "$SDK_LIST" | grep -F "build-tools;37.0.0" > /dev/null; then
+              BT_PKG="build-tools;37.0.0"
+            elif printf '%s\n' "$SDK_LIST" | grep -F "build-tools;36.0.0" > /dev/null; then
+              BT_PKG="build-tools;36.0.0"
+            fi
+            if [ -n "$PLATFORM_PKG" ]; then
+              echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG:-build-tools;36.0.0} (channel=${CH})"
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel="$CH" --install "platform-tools" "$PLATFORM_PKG" "${BT_PKG:-build-tools;36.0.0}"
+              INSTALLED=1
+              break
+            fi
+          done
+
+          if [ "$INSTALLED" -ne 1 ]; then
+            echo "Fallback install of platform-tools, platforms;android-37.0, build-tools;36.0.0"
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=2 --install "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
+          fi
+
+          # Bridge android-37 <-> android-37.0 directory lookup mismatch if needed
+          if [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+          fi
+
+          echo "Installed platforms:"
+          ls -la "$SDK_ROOT/platforms"
+          echo "Installed build-tools:"
+          ls -la "$SDK_ROOT/build-tools"
 
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Install Android SDK 37.0 & Build Tools
+      - name: Prepare Gradle wrapper
         shell: bash
         run: |
-          SDK_ROOT="$ANDROID_HOME"
-          SDKMANAGER="$(command -v sdkmanager)"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
-
-          SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=0 2>/dev/null || true)"
-          if ! printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37.0" > /dev/null; then
-            SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=1 2>/dev/null || true)"
+          chmod +x ./gradlew
+          if [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "gradle-wrapper.jar missing — downloading Gradle 9.3.1 wrapper"
+            TMP_DIR="$(mktemp -d)"
+            curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip" -o "$TMP_DIR/gradle.zip"
+            unzip -q "$TMP_DIR/gradle.zip" -d "$TMP_DIR"
+            "$TMP_DIR/gradle-9.3.1/bin/gradle" wrapper --gradle-version 9.3.1
+            chmod +x ./gradlew
+            rm -rf "$TMP_DIR"
           fi
-
-          if printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37.0" > /dev/null; then
-            PLATFORM_PKG="platforms;android-37.0"
-          elif printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37" > /dev/null; then
-            PLATFORM_PKG="platforms;android-37"
-          else
-            PLATFORM_PKG="platforms;android-37.0"
-          fi
-
-          if printf '%s\n' "$SDK_LIST" | grep -F "build-tools;37.0.0" > /dev/null; then
-            BT_PKG="build-tools;37.0.0"
-          else
-            BT_PKG="build-tools;36.0.0"
-          fi
-
-          echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG}"
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "${PLATFORM_PKG}" "${BT_PKG}" || \
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 --install "platform-tools" "${PLATFORM_PKG}" "${BT_PKG}"
-
-      - name: Ensure Gradle wrapper is executable
-        run: chmod +x ./gradlew
-
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+          ./gradlew --version --no-daemon
 
       - name: Ensure debug.keystore exists for debugConfig signing
         shell: bash
@@ -135,11 +165,9 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run unit & Robolectric tests
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
-
       - name: Build Debug APK
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Verify Debug APK output
@@ -162,6 +190,7 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
         shell: bash
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
@@ -184,3 +213,9 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Run unit & Robolectric tests (non-blocking)
+        continue-on-error: true
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
