@@ -35,10 +35,7 @@ jobs:
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT"
-          if [ ! -w "$SDK_ROOT" ]; then
-            sudo chown -R "$(id -u):$(id -g)" "$SDK_ROOT"
-          fi
+          mkdir -p "$SDK_ROOT" 2>/dev/null || sudo mkdir -p "$SDK_ROOT"
 
           SDKMANAGER=""
           if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
@@ -63,32 +60,45 @@ jobs:
             echo "Downloading ${LATEST_NAME}"
             TMP_ZIP="$(mktemp --suffix=.zip)"
             curl -fsSL --retry 3 "https://dl.google.com/android/repository/${LATEST_NAME}" -o "$TMP_ZIP"
-            mkdir -p "$SDK_ROOT/cmdline-tools"
+            sudo mkdir -p "$SDK_ROOT/cmdline-tools"
             TMP_DIR="$(mktemp -d)"
             unzip -q "$TMP_ZIP" -d "$TMP_DIR"
-            rm -rf "$SDK_ROOT/cmdline-tools/latest"
-            mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            sudo rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            sudo mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
             rm -rf "$TMP_ZIP" "$TMP_DIR"
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           fi
 
-          chmod +x "$SDKMANAGER"
+          if [ ! -x "$SDKMANAGER" ]; then
+            chmod +x "$SDKMANAGER" 2>/dev/null || sudo chmod +x "$SDKMANAGER"
+          fi
+
+          # Ensure SDK manager runs with write access if SDK_ROOT or platforms/ is owned by root
+          RUN_SDK=("$SDKMANAGER")
+          if [ ! -w "$SDK_ROOT" ] || { [ -d "$SDK_ROOT/platforms" ] && [ ! -w "$SDK_ROOT/platforms" ]; }; then
+            RUN_SDK=(sudo env "JAVA_HOME=$JAVA_HOME" "$SDKMANAGER")
+          fi
+
           echo "SDK_ROOT=$SDK_ROOT"
           echo "SDKMANAGER=$SDKMANAGER"
 
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          yes | "${RUN_SDK[@]}" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
 
           # Update cmdline-tools if possible so API 37.0 metadata is recognized cleanly
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "cmdline-tools;latest" > /dev/null 2>&1 || true
+          "${RUN_SDK[@]}" --sdk_root="$SDK_ROOT" "cmdline-tools;latest" > /dev/null 2>&1 || true
           if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-            chmod +x "$SDKMANAGER"
+            if [ ! -w "$SDK_ROOT" ] || { [ -d "$SDK_ROOT/platforms" ] && [ ! -w "$SDK_ROOT/platforms" ]; }; then
+              RUN_SDK=(sudo env "JAVA_HOME=$JAVA_HOME" "$SDKMANAGER")
+            else
+              RUN_SDK=("$SDKMANAGER")
+            fi
           fi
 
           # Find and install API 37.0 platform + build-tools (check stable, beta, dev, canary channels)
           INSTALLED=0
           for CH in 0 1 2 3; do
-            SDK_LIST="$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel="$CH" 2>/dev/null || true)"
+            SDK_LIST="$("${RUN_SDK[@]}" --sdk_root="$SDK_ROOT" --list --channel="$CH" 2>/dev/null || true)"
             PLATFORM_PKG=""
             BT_PKG=""
             if printf '%s\n' "$SDK_LIST" | grep -F "platforms;android-37.0" > /dev/null; then
@@ -103,7 +113,7 @@ jobs:
             fi
             if [ -n "$PLATFORM_PKG" ]; then
               echo "Installing platform-tools, ${PLATFORM_PKG}, ${BT_PKG:-build-tools;36.0.0} (channel=${CH})"
-              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel="$CH" "platform-tools" "$PLATFORM_PKG" "${BT_PKG:-build-tools;36.0.0}"
+              "${RUN_SDK[@]}" --sdk_root="$SDK_ROOT" --channel="$CH" "platform-tools" "$PLATFORM_PKG" "${BT_PKG:-build-tools;36.0.0}"
               INSTALLED=1
               break
             fi
@@ -111,12 +121,12 @@ jobs:
 
           if [ "$INSTALLED" -ne 1 ]; then
             echo "Fallback install of platform-tools, platforms;android-37.0, build-tools;36.0.0"
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
+            "${RUN_SDK[@]}" --sdk_root="$SDK_ROOT" --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
           fi
 
           # Bridge android-37 <-> android-37.0 directory lookup mismatch if needed
           if [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
-            ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+            ln -s android-37.0 "$SDK_ROOT/platforms/android-37" 2>/dev/null || sudo ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
           fi
 
           echo "Installed platforms:"
