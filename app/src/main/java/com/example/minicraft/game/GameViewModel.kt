@@ -252,12 +252,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val targetWorld = _hudState.value.activeWorld ?: _hudState.value.worlds.firstOrNull()
         val seed = targetWorld?.seed ?: 202607L
         val worldName = targetWorld?.name ?: "ROYO CRAFT ™ LAN"
-        val boundPort = engine.multiplayer.startHosting(cleanName, worldName, seed)
-        if (boundPort > 0) {
-            if (_hudState.value.activeWorld == null) {
-                createAndStartWorld(worldName, seed, GameMode.SURVIVAL)
-            } else {
-                navigateTo(ScreenRoute.PLAYING)
+        viewModelScope.launch {
+            val boundPort = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                engine.multiplayer.startHosting(cleanName, worldName, seed)
+            }
+            if (boundPort > 0) {
+                if (_hudState.value.activeWorld == null) {
+                    createAndStartWorld(worldName, seed, GameMode.SURVIVAL)
+                } else {
+                    navigateTo(ScreenRoute.PLAYING)
+                }
             }
         }
     }
@@ -269,8 +273,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disconnectLan() {
-        engine.multiplayer.disconnect()
-        _hudState.update { it.copy(multiplayer = engine.multiplayer.currentUiState()) }
+        viewModelScope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                engine.multiplayer.disconnect()
+            }
+            _hudState.update { it.copy(multiplayer = engine.multiplayer.currentUiState()) }
+        }
     }
 
     fun updateSettings(newSettings: GameSettings) {

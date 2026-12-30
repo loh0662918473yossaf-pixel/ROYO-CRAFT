@@ -20,10 +20,10 @@ object TextureAtlas {
     const val TILE_PX = 64
     const val ATLAS_PX = GRID * TILE_PX // 1024
 
-    fun uploadAtlasTexture(useSmoothing: Boolean = false): Int {
-        val bmp = generateAtlasBitmap()
+    fun uploadAtlasTexture(useSmoothing: Boolean = false, albedoSource: Bitmap? = null): Int {
+        val bmp = albedoSource ?: generateAtlasBitmap()
         val texId = uploadBitmap(bmp, useSmoothing)
-        bmp.recycle()
+        if (albedoSource == null) bmp.recycle()
         return texId
     }
 
@@ -54,6 +54,7 @@ object TextureAtlas {
 
     fun generateAtlasBitmap(): Bitmap {
         val bmp = Bitmap.createBitmap(ATLAS_PX, ATLAS_PX, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(ATLAS_PX * ATLAS_PX)
         val rng = Random(2026)
 
         fun drawTile(tileIdx: Int, painter: (lx: Int, ly: Int, r: Float) -> Int) {
@@ -61,20 +62,19 @@ object TextureAtlas {
             val oy = (tileIdx / GRID) * TILE_PX
             for (ly in 0 until TILE_PX) {
                 val sy = (ly * 32) / TILE_PX
+                val rowOff = (oy + ly) * ATLAS_PX + ox
                 for (lx in 0 until TILE_PX) {
                     val sx = (lx * 32) / TILE_PX
                     val base = painter(sx, sy, rng.nextFloat())
-                    val a = Color.alpha(base)
+                    val a = (base ushr 24) and 0xFF
                     val out = if (a > 220) {
-                        val sub = (((lx xor ly) and 1) * 2 - 1) * 2.5f + (rng.nextFloat() - 0.5f) * 8f
-                        Color.argb(
-                            a,
-                            (Color.red(base) + sub).toInt().coerceIn(0, 255),
-                            (Color.green(base) + sub).toInt().coerceIn(0, 255),
-                            (Color.blue(base) + sub).toInt().coerceIn(0, 255),
-                        )
+                        val sub = ((((lx xor ly) and 1) * 2 - 1) * 2.5f + (rng.nextFloat() - 0.5f) * 8f).toInt()
+                        val r = (((base ushr 16) and 0xFF) + sub).coerceIn(0, 255)
+                        val g = (((base ushr 8) and 0xFF) + sub).coerceIn(0, 255)
+                        val b = ((base and 0xFF) + sub).coerceIn(0, 255)
+                        (a shl 24) or (r shl 16) or (g shl 8) or b
                     } else base
-                    bmp.setPixel(ox + lx, oy + ly, out)
+                    pixels[rowOff + lx] = out
                 }
             }
         }
@@ -664,6 +664,7 @@ object TextureAtlas {
             shade(base, (if (hi) 16f else 0f) + (r - 0.5f) * 12f)
         }
 
+        bmp.setPixels(pixels, 0, ATLAS_PX, 0, 0, ATLAS_PX, ATLAS_PX)
         return bmp
     }
 
@@ -674,48 +675,55 @@ object TextureAtlas {
     fun generateNormalMap(albedo: Bitmap): Bitmap {
         val w = albedo.width
         val h = albedo.height
-        val normals = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val lum = FloatArray(w * h)
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                val c = albedo.getPixel(x, y)
-                val a = Color.alpha(c)
-                lum[y * w + x] = if (a < 20) 0.5f
-                else (Color.red(c) * 0.299f + Color.green(c) * 0.587f + Color.blue(c) * 0.114f) / 255f
-            }
+        val total = w * h
+        val srcPixels = IntArray(total)
+        albedo.getPixels(srcPixels, 0, w, 0, 0, w, h)
+        val dstPixels = IntArray(total)
+        val lum = FloatArray(total)
+        val inv255 = 1f / 255f
+        for (i in 0 until total) {
+            val c = srcPixels[i]
+            val a = (c ushr 24) and 0xFF
+            lum[i] = if (a < 20) 0.5f
+            else (((c ushr 16) and 0xFF) * 0.299f + ((c ushr 8) and 0xFF) * 0.587f + (c and 0xFF) * 0.114f) * inv255
         }
         val strength = 3.0f
         for (y in 0 until h) {
+            val rowOff = y * w
             val ty = (y / TILE_PX) * TILE_PX
-            val y0 = (ty + ((y - ty - 1 + TILE_PX) % TILE_PX)).coerceIn(0, h - 1)
-            val y1 = (ty + ((y - ty + 1) % TILE_PX)).coerceIn(0, h - 1)
+            val y0 = (ty + ((y - ty - 1 + TILE_PX) % TILE_PX)).coerceIn(0, h - 1) * w
+            val y1 = (ty + ((y - ty + 1) % TILE_PX)).coerceIn(0, h - 1) * w
             for (x in 0 until w) {
                 val tx = (x / TILE_PX) * TILE_PX
                 val x0 = (tx + ((x - tx - 1 + TILE_PX) % TILE_PX)).coerceIn(0, w - 1)
                 val x1 = (tx + ((x - tx + 1) % TILE_PX)).coerceIn(0, w - 1)
 
-                val dx = (lum[y * w + x1] - lum[y * w + x0]) * strength
-                val dy = (lum[y1 * w + x] - lum[y0 * w + x]) * strength
-                var nx = -dx
-                var ny = -dy
-                var nz = 1f
-                val inv = 1f / sqrt((nx * nx + ny * ny + nz * nz).toDouble()).toFloat()
-                nx *= inv; ny *= inv; nz *= inv
+                val dx = (lum[rowOff + x1] - lum[rowOff + x0]) * strength
+                val dy = (lum[y1 + x] - lum[y0 + x]) * strength
+                val nxRaw = -dx
+                val nyRaw = -dy
+                val inv = 1f / sqrt(nxRaw * nxRaw + nyRaw * nyRaw + 1f)
+                val nx = nxRaw * inv
+                val ny = nyRaw * inv
+                val nz = inv
 
                 val nr = ((nx * 0.5f + 0.5f) * 255f).toInt().coerceIn(0, 255)
                 val ng = ((ny * 0.5f + 0.5f) * 255f).toInt().coerceIn(0, 255)
                 val nb = ((nz * 0.5f + 0.5f) * 255f).toInt().coerceIn(0, 255)
-                normals.setPixel(x, y, Color.rgb(nr, ng, nb))
+                dstPixels[rowOff + x] = (0xFF shl 24) or (nr shl 16) or (ng shl 8) or nb
             }
         }
+        val normals = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        normals.setPixels(dstPixels, 0, w, 0, 0, w, h)
         return normals
     }
 
     private fun shade(color: Int, delta: Float): Int {
-        val r = (Color.red(color) + delta).toInt().coerceIn(0, 255)
-        val g = (Color.green(color) + delta).toInt().coerceIn(0, 255)
-        val b = (Color.blue(color) + delta).toInt().coerceIn(0, 255)
-        return Color.rgb(r, g, b)
+        val d = delta.toInt()
+        val r = (((color ushr 16) and 0xFF) + d).coerceIn(0, 255)
+        val g = (((color ushr 8) and 0xFF) + d).coerceIn(0, 255)
+        val b = ((color and 0xFF) + d).coerceIn(0, 255)
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
 
     fun uvBounds(tileIdx: Int): FloatArray {

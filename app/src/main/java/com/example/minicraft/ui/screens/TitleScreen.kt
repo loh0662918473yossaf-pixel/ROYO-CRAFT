@@ -1,6 +1,5 @@
 package com.example.minicraft.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -27,9 +25,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,21 +32,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.Strings
-import com.example.minicraft.ui.components.RoyoActionCard
-import com.example.minicraft.ui.components.RoyoEmblemLogo
-import com.example.minicraft.ui.components.RoyoGlowButton
+import com.example.minicraft.ui.components.ClassicPixelColors
+import com.example.minicraft.ui.components.PixelBevelButton
+import com.example.minicraft.ui.components.PixelMenuButton
+import com.example.minicraft.ui.components.PixelStackText
+import com.example.minicraft.ui.components.PixelTitleText
 import com.example.minicraft.ui.components.RoyoStaggeredReveal
-import com.example.ui.theme.AmberGold
-import com.example.ui.theme.DiamondCyan
-import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.ObsidianDeep
-import com.example.ui.theme.OverlayGlass
-import com.example.ui.theme.SlateBorder
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
+import com.example.minicraft.ui.components.pixelBevelRaised
 
+/**
+ * Classic Minecraft-styled beveled title menu anchored cleanly on the left over the live 3D showcase.
+ */
 @Composable
 fun TitleScreen(
     language: AppLanguage,
@@ -71,61 +65,51 @@ fun TitleScreen(
             .background(
                 Brush.horizontalGradient(
                     listOf(
-                        ObsidianDeep.copy(alpha = 0.80f),
-                        ObsidianDeep.copy(alpha = 0.34f),
+                        Color(0xB80E1012),
+                        Color(0x4A0E1012),
                         Color.Transparent,
                     )
                 )
             )
             .safeDrawingPadding()
-            .padding(horizontal = 22.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
-        // Top-right version badge + language pill
+        // Top-right classic version badge + language button
         Row(
             modifier = Modifier.align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
-                color = OverlayGlass,
-                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.58f)),
-                shape = RoundedCornerShape(20.dp),
+            Box(
+                modifier = Modifier
+                    .pixelBevelRaised(fill = Color(0xFF424242), bevel = 2.dp, border = 1.5.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
-                Text(
-                    "v7.0.0",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = EmeraldPrimary,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                )
+                PixelStackText(text = "v8.0.0", color = ClassicPixelColors.GreenOrb, fontSize = 11.sp)
             }
-            Surface(
+            PixelBevelButton(
+                fill = ClassicPixelColors.StoneBtn,
                 onClick = onToggleLanguage,
-                shape = RoundedCornerShape(24.dp),
-                color = OverlayGlass,
-                border = BorderStroke(1.dp, SlateBorder),
                 modifier = Modifier.height(48.dp).testTag("title_lang_toggle"),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.Language,
                         contentDescription = Strings.language(language),
-                        tint = DiamondCyan,
+                        tint = Color.White,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    PixelStackText(
                         text = if (language == AppLanguage.AR) "EN" else "عربي",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = TextPrimary,
+                        color = Color.White,
+                        fontSize = 12.sp,
                     )
                 }
             }
         }
 
-        // Left-anchored Dark Fantasy Glass Menu leaving live 3D showcase clear on the right
+        // Left-anchored classic Minecraft beveled menu leaving live 3D rotating world clear
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -134,102 +118,113 @@ fun TitleScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RoyoStaggeredReveal(delayMillis = 0) {
-                RoyoEmblemLogo(
-                    subtitle = if (language == AppLanguage.AR)
-                        "عالم فوكسل مفتوح • إضاءة ديناميكية • كائنات معبرة"
-                    else
-                        "Open Voxel Sandbox • Dynamic Lights • Living World",
-                )
+                Column(
+                    modifier = Modifier
+                        .pixelBevelRaised(fill = Color(0xE03A3A3A), bevel = 3.dp, border = 2.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    PixelTitleText(
+                        text = "ROYO CRAFT ™",
+                        color = Color(0xFFF3F3F3),
+                        shadowColor = Color(0xFF1A1A1A),
+                        fontSize = 26.sp,
+                    )
+                    PixelStackText(
+                        text = if (language == AppLanguage.AR)
+                            "نسخة البستان والقلعة • GLES 3.0 V8"
+                        else
+                            "Classic Voxel Edition • GLES 3.0 V8",
+                        color = ClassicPixelColors.GoldText,
+                        fontSize = 11.sp,
+                    )
+                }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
 
-            // Primary Hero Row: Single Player + Multiplayer
             RoyoStaggeredReveal(delayMillis = 60) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoyoGlowButton(
-                        label = Strings.singlePlayer(language),
+                    PixelMenuButton(
+                        text = Strings.singlePlayer(language),
                         icon = Icons.Default.PlayArrow,
-                        accent = EmeraldPrimary,
-                        tag = "title_play_button",
+                        fill = ClassicPixelColors.GreenActive,
                         onClick = onSinglePlayer,
-                        modifier = Modifier.weight(1.12f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1.1f).testTag("title_play_button"),
                     )
-                    RoyoGlowButton(
-                        label = Strings.multiplayer(language),
+                    PixelMenuButton(
+                        text = Strings.multiplayer(language),
                         icon = Icons.Default.Wifi,
-                        accent = DiamondCyan,
-                        tag = "title_multiplayer_button",
+                        fill = ClassicPixelColors.CyanBtn,
                         onClick = onMultiplayer,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f).testTag("title_multiplayer_button"),
                     )
                 }
             }
 
-            // Secondary Row: Worlds + Achievements
             RoyoStaggeredReveal(delayMillis = 120) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoyoActionCard(
-                        label = Strings.worlds(language),
+                    PixelMenuButton(
+                        text = Strings.worlds(language),
                         icon = Icons.Default.Public,
-                        tint = DiamondCyan,
-                        tag = "title_worlds_button",
+                        fill = ClassicPixelColors.StoneBtn,
                         onClick = onWorlds,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f).testTag("title_worlds_button"),
                     )
-                    RoyoActionCard(
-                        label = Strings.achievements(language),
+                    PixelMenuButton(
+                        text = Strings.achievements(language),
                         icon = Icons.Default.EmojiEvents,
-                        tint = AmberGold,
-                        tag = "title_achievements_button",
+                        fill = ClassicPixelColors.StoneBtn,
                         onClick = onAchievements,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f).testTag("title_achievements_button"),
                     )
                 }
             }
 
-            // Locked Future Features Row
             RoyoStaggeredReveal(delayMillis = 180) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoyoActionCard(
-                        label = Strings.cloudGaming(language),
+                    PixelMenuButton(
+                        text = Strings.cloudGaming(language),
                         icon = Icons.Default.Cloud,
-                        tint = AmberGold,
-                        lockedBadge = Strings.lockedBadge(language),
-                        tag = "title_cloud_button",
+                        fill = ClassicPixelColors.StoneBtnDark,
+                        textColor = ClassicPixelColors.GoldText,
                         onClick = onCloudGaming,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f).testTag("title_cloud_button"),
                     )
-                    RoyoActionCard(
-                        label = Strings.updates(language),
+                    PixelMenuButton(
+                        text = Strings.updates(language),
                         icon = Icons.Default.SystemUpdate,
-                        tint = AmberGold,
-                        lockedBadge = Strings.lockedBadge(language),
-                        tag = "title_updates_button",
+                        fill = ClassicPixelColors.StoneBtnDark,
+                        textColor = ClassicPixelColors.GoldText,
                         onClick = onUpdates,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f).testTag("title_updates_button"),
                     )
                 }
             }
 
-            // Utility Row: Settings + About
             RoyoStaggeredReveal(delayMillis = 240) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RoyoActionCard(
-                        label = Strings.settings(language),
+                    PixelMenuButton(
+                        text = Strings.settings(language),
                         icon = Icons.Default.Settings,
-                        tint = TextPrimary,
-                        tag = "title_settings_button",
+                        fill = ClassicPixelColors.StoneBtn,
                         onClick = onSettings,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f).testTag("title_settings_button"),
                     )
-                    RoyoActionCard(
-                        label = Strings.about(language),
+                    PixelMenuButton(
+                        text = Strings.about(language),
                         icon = Icons.Default.Info,
-                        tint = TextSecondary,
-                        tag = "title_about_button",
+                        fill = ClassicPixelColors.StoneBtn,
                         onClick = onAbout,
-                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f).testTag("title_about_button"),
                     )
                 }
             }

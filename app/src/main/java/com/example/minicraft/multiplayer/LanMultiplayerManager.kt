@@ -70,6 +70,7 @@ class LanMultiplayerManager {
         private set
     @Volatile var worldSeed: Long = 0L
     @Volatile var worldName: String = "ROYO CRAFT ™"
+    @Volatile private var cachedLocalIp: String = "127.0.0.1"
 
     // Callbacks wired into GameEngine
     var onRemoteBlockEdit: ((x: Int, y: Int, z: Int, block: BlockType) -> Unit)? = null
@@ -100,12 +101,16 @@ class LanMultiplayerManager {
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
                     if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        return@runCatching addr.hostAddress.orEmpty()
+                        val ip = addr.hostAddress.orEmpty()
+                        if (ip.isNotBlank()) {
+                            cachedLocalIp = ip
+                            return@runCatching ip
+                        }
                     }
                 }
             }
-            "127.0.0.1"
-        }.getOrDefault("127.0.0.1")
+            cachedLocalIp
+        }.getOrDefault(cachedLocalIp)
     }
 
     fun startHosting(
@@ -200,6 +205,7 @@ class LanMultiplayerManager {
                         val json = JSONObject(text)
                         if (json.optInt("proto") == PROTOCOL_VERSION && json.optString("kind") == "BEACON") {
                             val ip = pkt.address.hostAddress ?: continue
+                            if (isHosting && ip == cachedLocalIp) continue
                             val port = json.optInt("port", DEFAULT_PORT)
                             val entry = DiscoveredHostUi(
                                 name = json.optString("name", "Host"),
@@ -302,7 +308,7 @@ class LanMultiplayerManager {
                 // Client disconnected cleanly or dropped
             } finally {
                 clientSessions.remove(connId)
-                remotePlayers.remove(conn?.id)
+                remotePlayers.remove(connId)
                 broadcastJson(JSONObject()
                     .put("proto", PROTOCOL_VERSION)
                     .put("type", "LEAVE")
@@ -521,7 +527,7 @@ class LanMultiplayerManager {
         isConnected = isConnected,
         isConnecting = isConnecting,
         hostAddress = activeHostAddress,
-        localIp = getLocalIpAddress(),
+        localIp = cachedLocalIp,
         port = serverSocket?.localPort ?: DEFAULT_PORT,
         sessionToken = if (isHosting) activeSessionToken else "",
         discoveredHosts = discoveredMap.values.toList(),

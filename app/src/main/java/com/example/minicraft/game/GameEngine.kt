@@ -241,7 +241,6 @@ class GameEngine(private val context: Context?) {
         world = VoxelWorld(seed = 847291L)
         val (sx, sy, sz) = world.findSpawnPoint()
         player.x = sx; player.y = sy; player.z = sz
-        world.ensureChunksAround(sx, sz, radius = 2, maxGeneratePerTick = 25)
         synchronized(entityLock) {
             entityManager.clear()
             entityManager.seedInitialCreatures(world, sx, sz)
@@ -610,6 +609,7 @@ class GameEngine(private val context: Context?) {
             val isShowcase = screenRoute != ScreenRoute.PAUSED && screenRoute != ScreenRoute.DEAD
             if (isShowcase) {
                 timeOfDay = (timeOfDay + dt * 0.008f) % 1f
+                world.ensureChunksAround(player.x, player.z, radius = 2, maxGeneratePerTick = 1)
                 synchronized(entityLock) {
                     entityManager.update(dt, world, player, isNight(), GameMode.CREATIVE)
                 }

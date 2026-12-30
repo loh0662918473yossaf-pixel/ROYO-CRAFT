@@ -163,7 +163,7 @@ class MiniCraftRenderer(
 
         val albedoBmp = TextureAtlas.generateAtlasBitmap()
         val smoothTex = engine.effectiveCustomGraphics().antiAliasing
-        atlasTexId = TextureAtlas.uploadAtlasTexture(useSmoothing = smoothTex)
+        atlasTexId = TextureAtlas.uploadAtlasTexture(useSmoothing = smoothTex, albedoSource = albedoBmp)
         normalTexId = TextureAtlas.uploadNormalAtlasTexture(albedoSource = albedoBmp)
         albedoBmp.recycle()
 
@@ -219,8 +219,13 @@ class MiniCraftRenderer(
             Matrix.perspectiveM(projMatrix, 0, lastAppliedFov, surfaceAspect, 0.12f, 180f)
         }
 
-        // Upload dirty chunks into persistent GPU VRAM VBOs
-        rebuildDirtyChunks(world, effQuality.enableAo, maxPerFrame = if (chunkVbos.size < 9) 6 else 2)
+        // Upload dirty chunks into persistent GPU VRAM VBOs; throttle frame 1 so SurfaceView syncs immediately
+        val maxChunksThisFrame = when {
+            chunkVbos.isEmpty() -> 1
+            chunkVbos.size < 9 -> 3
+            else -> 2
+        }
+        rebuildDirtyChunks(world, effQuality.enableAo, maxPerFrame = maxChunksThisFrame)
 
         // Evict deleted chunks and free GPU VBO memory
         val activeKeys = world.chunks.keys
@@ -587,7 +592,7 @@ class MiniCraftRenderer(
             drawCalls += 3
         }
 
-        val backendLabel = if (isEs30Active) "GLES 3.0 PBR+Shadows+PostFX" else "GLES 2.0 Fallback"
+        val backendLabel = if (isEs30Active) "GLES 3.0 V8 PBR+Poisson+PostFX" else "GLES 2.0 Fallback"
         engine.smartGraphics.updateRenderStats(
             drawCalls = drawCalls,
             visibleChunks = visibleVbos.size,

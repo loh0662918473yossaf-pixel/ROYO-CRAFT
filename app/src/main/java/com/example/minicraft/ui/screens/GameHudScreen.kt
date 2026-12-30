@@ -65,13 +65,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.GameHudState
 import com.example.minicraft.core.GameMode
 import com.example.minicraft.core.Strings
 import com.example.minicraft.core.WeatherType
 import com.example.minicraft.game.GameEngine
+import com.example.minicraft.ui.components.ClassicPixelColors
 import com.example.minicraft.ui.components.ItemIcon
+import com.example.minicraft.ui.components.PixelBevelSlot
+import com.example.minicraft.ui.components.PixelStackText
+import com.example.minicraft.ui.components.pixelBevelRaised
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.ArmorSteel
 import com.example.ui.theme.DiamondCyan
@@ -315,38 +320,35 @@ fun GameHudScreen(
                                 )
                             }
                         }
-                        Surface(
-                            onClick = onOpenDiscovery,
-                            color = OverlayGlass,
-                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.7f)),
-                            shape = CircleShape,
-                            modifier = Modifier.size(48.dp).testTag("hud_discovery_btn"),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .pixelBevelRaised(fill = Color(0xCC6B6B6B), bevel = 2.dp, border = 1.5.dp)
+                                .clickable(onClick = onOpenDiscovery)
+                                .testTag("hud_discovery_btn"),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Explore, contentDescription = Strings.discoveryTitle(lang), tint = EmeraldPrimary, modifier = Modifier.size(22.dp))
-                            }
+                            Icon(Icons.Default.Explore, contentDescription = Strings.discoveryTitle(lang), tint = ClassicPixelColors.GreenOrb, modifier = Modifier.size(22.dp))
                         }
-                        Surface(
-                            onClick = onToggleCamera,
-                            color = OverlayGlass,
-                            border = BorderStroke(1.dp, SlateBorder),
-                            shape = CircleShape,
-                            modifier = Modifier.size(48.dp).testTag("hud_camera_btn"),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .pixelBevelRaised(fill = Color(0xCC6B6B6B), bevel = 2.dp, border = 1.5.dp)
+                                .clickable(onClick = onToggleCamera)
+                                .testTag("hud_camera_btn"),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Cameraswitch, contentDescription = Strings.cameraMode(lang), tint = DiamondCyan, modifier = Modifier.size(22.dp))
-                            }
+                            Icon(Icons.Default.Cameraswitch, contentDescription = Strings.cameraMode(lang), tint = Color(0xFF7BE8FF), modifier = Modifier.size(22.dp))
                         }
-                        Surface(
-                            onClick = onPause,
-                            color = OverlayGlass,
-                            border = BorderStroke(1.dp, SlateBorder),
-                            shape = CircleShape,
-                            modifier = Modifier.size(48.dp).testTag("hud_pause_btn"),
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .pixelBevelRaised(fill = Color(0xCC6B6B6B), bevel = 2.dp, border = 1.5.dp)
+                                .clickable(onClick = onPause)
+                                .testTag("hud_pause_btn"),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Pause, contentDescription = Strings.paused(lang), tint = TextPrimary, modifier = Modifier.size(22.dp))
-                            }
+                            Icon(Icons.Default.Pause, contentDescription = Strings.paused(lang), tint = Color.White, modifier = Modifier.size(22.dp))
                         }
                     }
 
@@ -561,72 +563,63 @@ fun GameHudScreen(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(OverlayGlass)
+                        .pixelBevelRaised(fill = ClassicPixelColors.PanelFill.copy(alpha = 0.88f), bevel = 2.dp, border = 1.5.dp)
                         .padding(4.dp),
                 ) {
                     state.hotbar.forEachIndexed { idx, slot ->
                         val selected = idx == state.selectedSlot
-                        Surface(
-                            color = HudSlotBg,
-                            border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) HudSlotSelected else SlateBorder.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(6.dp),
+                        PixelBevelSlot(
+                            highlighted = selected,
+                            accentBorder = if (selected) Color.White else null,
+                            onClick = { onSelectSlot(idx) },
                             modifier = Modifier
                                 .size(48.dp)
-                                .clickable { onSelectSlot(idx) }
                                 .testTag("hotbar_slot_$idx"),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (slot != null) {
-                                    ItemIcon(slot.item, size = 26.dp)
-                                    if (slot.count > 1) {
-                                        Text(
-                                            "${slot.count}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = TextPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
-                                        )
-                                    }
-                                    if (slot.isTool && slot.durability < slot.item.maxDurability) {
-                                        val ratio = (slot.durability.toFloat() / slot.item.maxDurability).coerceIn(0f, 1f)
+                            if (slot != null) {
+                                ItemIcon(slot.item, size = 26.dp)
+                                if (slot.count > 1) {
+                                    PixelStackText(
+                                        text = "${slot.count}",
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
+                                    )
+                                }
+                                if (slot.isTool && slot.durability < slot.item.maxDurability) {
+                                    val ratio = (slot.durability.toFloat() / slot.item.maxDurability).coerceIn(0f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth(0.8f)
+                                            .padding(bottom = 2.dp)
+                                            .height(3.dp)
+                                            .background(Color.Black)
+                                    ) {
                                         Box(
                                             modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .fillMaxWidth(0.8f)
-                                                .padding(bottom = 2.dp)
-                                                .height(3.dp)
-                                                .background(ObsidianDeep)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxHeight()
-                                                    .fillMaxWidth(ratio)
-                                                    .background(if (ratio > 0.35f) EmeraldPrimary else TerracottaRed)
-                                            )
-                                        }
+                                                .fillMaxHeight()
+                                                .fillMaxWidth(ratio)
+                                                .background(if (ratio > 0.35f) ClassicPixelColors.GreenOrb else Color(0xFFFF5555))
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Inventory / Crafting Button
-                    Surface(
-                        color = AmberGold.copy(alpha = 0.25f),
-                        border = BorderStroke(1.5.dp, AmberGold),
-                        shape = RoundedCornerShape(6.dp),
+                    // Classic Beveled Inventory / Crafting Button
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(48.dp)
+                            .pixelBevelRaised(fill = Color(0xFF9C7818), bevel = 2.dp, border = 1.5.dp)
                             .clickable(onClick = onOpenInventory)
                             .testTag("hud_inventory_btn"),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Backpack, contentDescription = Strings.inventory(lang), tint = AmberGold, modifier = Modifier.size(22.dp))
-                        }
+                        Icon(Icons.Default.Backpack, contentDescription = Strings.inventory(lang), tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
             }

@@ -188,20 +188,20 @@ object Strings {
     // About
     fun aboutTitle(l: AppLanguage) = LocalizedText("عن ROYO CRAFT", "About ROYO CRAFT").get(l)
     fun aboutBody(l: AppLanguage) = LocalizedText(
-        "ROYO CRAFT — عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 3.0 الأصلي مع مسار احتياطي ES 2.0 (الإصدار 7.0.0 — تحديث البستان والقلعة والواجهات الكلاسيكية).\n\n" +
-            "أبرز ترقيات v7.0.0:\n" +
-            "• محرك OpenGL ES 3.0 أصلي بذاكرة VRAM VBO، خرائط ظلال ناعمة PCF 3×3، إضاءة GGX PBR، انعكاسات مياه لغروب الشمس والبوابات المضيئة، Bloom وأشعة شمس حجمية وFXAA وACES.\n" +
+        "ROYO CRAFT — عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 3.0 الأصلي المطوّر (الإصدار 8.0.0 — بامتداد ترقيات 7.0.0) مع مسار احتياطي ES 2.0.\n\n" +
+            "أبرز ترقيات v8.0.0 (وإرث 7.0.0):\n" +
+            "• محرك OpenGL ES 3.0 V8 أصلي بذاكرة VRAM VBO، ظلال ناعمة 12-tap Rotated Poisson، إضاءة GGX PBR، انعكاسات مياه مزدوجة الطبقات لغروب الشمس والبوابات المضيئة مع كوستيكس وضباب وديان، Bloom مزدوج الحلقة وأشعة شمس حجمية وFXAA وACES.\n" +
             "• أطلس خامات إجرائي 1024×1024 (64×64 لكل مكعب) مع خريطة ارتفاعات Sobel Normal عالية التفصيل.\n" +
+            "• واجهات كلاسيكية محفورة بحواف 3D رمادية بالكامل في الإعدادات، الرسومات، الشاشة الرئيسية، الإيقاف، العوالم، اللعب الجماعي، الحقيبة، الإبداعي، كتاب الوصفات وطاولة السحر.\n" +
             "• منطقة بستان الكرز الوردية بتساقط البتلات، قلعة حجرية ملكية متعددة الأبراج، وبوابة أوبسيديان مضيئة بجانب البحيرة.\n" +
-            "• واجهات حقيبة وإبداعي وكتاب وصفات وطاولة سحر كلاسيكية رمادية محفورة بحواف 3D وشخصية حية وتلميح سحر بنفسجي داكن.\n" +
-            "• جميع أنظمة اللعب واللعب الجماعي المحلي والنسخ الاحتياطي SHA-256 والأنظمة المقفلة (السحابي والتحديثات) محفوظة بالكامل.",
-        "ROYO CRAFT — A 3D open-world voxel survival & building sandbox powered by native OpenGL ES 3.0 with an ES 2.0 fallback path (v7.0.0 — Cherry Grove, Castle & Classic GUI Update).\n\n" +
-            "Highlights of v7.0.0:\n" +
-            "• Native OpenGL ES 3.0 engine with VRAM VBOs, 3×3 PCF shadows, GGX PBR shading, sunset & portal water reflections, Bloom, radial God Rays, FXAA and ACES.\n" +
+            "• تحسينات خادم LAN المحلي (تشغيل الشبكة في الخلفية بدون تجميد الواجهة) مع حفظ جميع الأنظمة والنسخ الاحتياطي SHA-256 والأنظمة المقفلة.",
+        "ROYO CRAFT — A 3D open-world voxel survival & building sandbox powered by our upgraded native OpenGL ES 3.0 engine (v8.0.0, building on 7.0.0) with an ES 2.0 fallback path.\n\n" +
+            "Highlights of v8.0.0 (and 7.0.0 foundation):\n" +
+            "• Upgraded OpenGL ES 3.0 V8 engine with VRAM VBOs, 12-tap Rotated Poisson soft shadows, GGX PBR shading, dual-octave sky/cloud/portal water reflections with caustics, valley mist, dual-ring Bloom, radial God Rays, FXAA and ACES.\n" +
             "• Procedural 1024×1024 texture atlas (64×64 per tile) paired with crisp Sobel normal maps.\n" +
+            "• Unified classic pixel-beveled gray 3D UI across Settings, Graphics, Title, Pause, Worlds, Multiplayer, Inventory, Creative, Recipe Book and Enchanting Table.\n" +
             "• Pink Cherry Grove biome with falling petals, multi-tower medieval Castle citadel, and glowing Obsidian Portal shrine by the water.\n" +
-            "• Classic pixel-beveled gray Inventory, Creative Catalog, Recipe Book and Enchanting Table GUI with live player portrait and dark-purple tooltip.\n" +
-            "• All gameplay, offline LAN multiplayer, SHA-256 backups and locked Cloud/Updates panels remain intact.",
+            "• Hardened offline LAN server threading, SHA-256 backups, and locked Cloud/Updates panels remain intact.",
     ).get(l)
 
     fun worldIntroCinematic(l: AppLanguage) = LocalizedText("مقدمة سينمائية عند دخول العالم", "World Entry Cinematic Flyover").get(l)

@@ -7,8 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,19 +38,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,9 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.CameraMode
 import com.example.minicraft.core.CustomGraphicsConfig
@@ -74,17 +63,17 @@ import com.example.minicraft.core.GameSettings
 import com.example.minicraft.core.GraphicsQuality
 import com.example.minicraft.core.HardwareProfileUi
 import com.example.minicraft.core.Strings
-import com.example.minicraft.ui.components.RoyoGlassPanel
-import com.example.ui.theme.AmberGold
-import com.example.ui.theme.DiamondCyan
-import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.ObsidianDeep
-import com.example.ui.theme.OverlayGlassStrong
-import com.example.ui.theme.SlateBorder
-import com.example.ui.theme.SlateCard
-import com.example.ui.theme.TerracottaRed
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
+import com.example.minicraft.ui.components.ClassicPixelColors
+import com.example.minicraft.ui.components.PixelBevelButton
+import com.example.minicraft.ui.components.PixelBevelPanel
+import com.example.minicraft.ui.components.PixelMenuButton
+import com.example.minicraft.ui.components.PixelOptionChip
+import com.example.minicraft.ui.components.PixelSliderRow
+import com.example.minicraft.ui.components.PixelStackText
+import com.example.minicraft.ui.components.PixelTitleText
+import com.example.minicraft.ui.components.PixelToggleRow
+import com.example.minicraft.ui.components.pixelBevelRaised
+import com.example.minicraft.ui.components.pixelBevelRecessed
 
 @Composable
 fun SettingsScreen(
@@ -102,68 +91,106 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OverlayGlassStrong)
+            .background(ClassicPixelColors.BackdropTint)
             .safeDrawingPadding()
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
-        Column(
+        PixelBevelPanel(
+            contentPadding = 12.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 920.dp)
-                .align(Alignment.Center)
+                .widthIn(max = 960.dp)
+                .align(Alignment.Center),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_btn")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(lang), tint = TextPrimary)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(Strings.settings(lang), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // Dark Fantasy Side Category Rail
-                RoyoGlassPanel(
-                    cornerRadius = 14.dp,
-                    accentBorder = DiamondCyan.copy(alpha = 0.45f),
-                    modifier = Modifier.width(178.dp).fillMaxHeight(),
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Classic Top Header Bar
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(8.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    PixelBevelButton(
+                        fill = ClassicPixelColors.StoneBtn,
+                        onClick = onBack,
+                        modifier = Modifier.size(48.dp).testTag("settings_back_btn"),
                     ) {
-                        CategoryRailItem(Strings.settingsCatGraphics(lang), Icons.Default.AutoAwesome, EmeraldPrimary, selectedCat == 0, "settings_cat_graphics") { selectedCat = 0 }
-                        CategoryRailItem(Strings.settingsCatCamera(lang), Icons.Default.Videocam, DiamondCyan, selectedCat == 1, "settings_cat_camera") { selectedCat = 1 }
-                        CategoryRailItem(Strings.settingsCatAudio(lang), Icons.Default.VolumeUp, AmberGold, selectedCat == 2, "settings_cat_audio") { selectedCat = 2 }
-                        CategoryRailItem(Strings.settingsCatControls(lang), Icons.Default.Gamepad, DiamondCyan, selectedCat == 3, "settings_cat_controls") { selectedCat = 3 }
-                        CategoryRailItem(Strings.settingsCatSystem(lang), Icons.Default.Language, EmeraldPrimary, selectedCat == 4, "settings_cat_system") { selectedCat = 4 }
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = Strings.back(lang),
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    PixelTitleText(
+                        text = Strings.settings(lang),
+                        color = ClassicPixelColors.TextDark,
+                        shadowColor = Color.White.copy(alpha = 0.65f),
+                        fontSize = 20.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .pixelBevelRecessed(fill = Color(0xFF2B2B2B), bevel = 1.5.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        PixelStackText(
+                            text = if (hardwareProfile.graphicsBackend.contains("3.0")) "GLES 3.0 V8" else "GLES 2.0",
+                            color = ClassicPixelColors.GreenOrb,
+                            fontSize = 11.sp,
+                        )
                     }
                 }
 
-                // Active Category Panel with smooth AnimatedContent transition
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    AnimatedContent(
-                        targetState = selectedCat,
-                        transitionSpec = {
-                            fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
-                                fadeOut(tween(120, easing = FastOutSlowInEasing))
-                        },
-                        label = "settingsCategoryTransition",
-                    ) { cat ->
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            when (cat) {
-                                0 -> GraphicsSettingsSection(settings, hardwareProfile, effectiveQuality, lang, onUpdate)
-                                1 -> CameraSettingsSection(settings, lang, onUpdate)
-                                2 -> AudioSettingsSection(settings, lang, onUpdate)
-                                3 -> ControlsSettingsSection(settings, lang, onUpdate, onOpenControlsEditor)
-                                4 -> SystemSettingsSection(settings, hardwareProfile, lang, onUpdate)
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // Classic Stone Category Side Rail
+                    Column(
+                        modifier = Modifier
+                            .width(184.dp)
+                            .fillMaxHeight()
+                            .pixelBevelRecessed(fill = Color(0xFF6B6B6B), bevel = 2.dp)
+                            .padding(6.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        CategoryRailItem(Strings.settingsCatGraphics(lang), Icons.Default.AutoAwesome, selectedCat == 0, "settings_cat_graphics") { selectedCat = 0 }
+                        CategoryRailItem(Strings.settingsCatCamera(lang), Icons.Default.Videocam, selectedCat == 1, "settings_cat_camera") { selectedCat = 1 }
+                        CategoryRailItem(Strings.settingsCatAudio(lang), Icons.Default.VolumeUp, selectedCat == 2, "settings_cat_audio") { selectedCat = 2 }
+                        CategoryRailItem(Strings.settingsCatControls(lang), Icons.Default.Gamepad, selectedCat == 3, "settings_cat_controls") { selectedCat = 3 }
+                        CategoryRailItem(Strings.settingsCatSystem(lang), Icons.Default.Language, selectedCat == 4, "settings_cat_system") { selectedCat = 4 }
+                    }
+
+                    // Recessed Options Body
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pixelBevelRecessed(fill = Color(0xFF8B8B8B), bevel = 2.dp)
+                            .padding(10.dp),
+                    ) {
+                        AnimatedContent(
+                            targetState = selectedCat,
+                            transitionSpec = {
+                                fadeIn(tween(150, easing = FastOutSlowInEasing)) togetherWith
+                                    fadeOut(tween(100, easing = FastOutSlowInEasing))
+                            },
+                            label = "settingsCategoryTransition",
+                        ) { cat ->
+                            Column(
+                                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                when (cat) {
+                                    0 -> GraphicsSettingsSection(settings, hardwareProfile, effectiveQuality, lang, onUpdate)
+                                    1 -> CameraSettingsSection(settings, lang, onUpdate)
+                                    2 -> AudioSettingsSection(settings, lang, onUpdate)
+                                    3 -> ControlsSettingsSection(settings, lang, onUpdate, onOpenControlsEditor)
+                                    4 -> SystemSettingsSection(settings, hardwareProfile, lang, onUpdate)
+                                }
                             }
                         }
                     }
@@ -177,33 +204,32 @@ fun SettingsScreen(
 private fun CategoryRailItem(
     label: String,
     icon: ImageVector,
-    accent: Color,
     selected: Boolean,
     tag: String,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        color = if (selected) accent.copy(alpha = 0.20f) else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.85f) else Color.Transparent),
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.fillMaxWidth().height(48.dp).testTag(tag),
+    val fill = if (selected) ClassicPixelColors.GreenActive else ClassicPixelColors.StoneBtn
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .pixelBevelRaised(fill = fill, bevel = 2.dp, border = 1.5.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp)
+            .testTag(tag),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 10.dp),
-        ) {
-            Icon(icon, contentDescription = null, tint = if (selected) accent else TextSecondary, modifier = Modifier.size(18.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) TextPrimary else TextSecondary,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Text(
+            text = label,
+            color = if (selected) Color.White else Color(0xFFEBEBEB),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -215,11 +241,18 @@ private fun GraphicsSettingsSection(
     lang: AppLanguage,
     onUpdate: (GameSettings) -> Unit,
 ) {
-    SettingCard(accent = EmeraldPrimary) {
-        Text(Strings.graphics(lang), style = MaterialTheme.typography.titleMedium, color = EmeraldPrimary)
-        ToggleRow(Strings.autoGraphics(lang), settings.autoGraphics) {
-            onUpdate(settings.copy(autoGraphics = it))
-        }
+    val onLbl = if (lang == AppLanguage.AR) "تفعيل" else "ON"
+    val offLbl = if (lang == AppLanguage.AR) "إيقاف" else "OFF"
+
+    ClassicOptionGroup(title = Strings.graphics(lang)) {
+        PixelToggleRow(
+            label = Strings.autoGraphics(lang),
+            checked = settings.autoGraphics,
+            onLabel = onLbl,
+            offLabel = offLbl,
+            onChange = { onUpdate(settings.copy(autoGraphics = it)) },
+        )
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -232,8 +265,12 @@ private fun GraphicsSettingsSection(
                     GraphicsQuality.ULTRA -> Strings.qualityUltra(lang)
                     GraphicsQuality.CUSTOM -> Strings.qualityCustom(lang)
                 }
-                FilterChip(
-                    selected = (if (settings.autoGraphics && settings.graphicsQuality != GraphicsQuality.CUSTOM) effectiveQuality else settings.graphicsQuality) == q,
+                val isSelected = (if (settings.autoGraphics && settings.graphicsQuality != GraphicsQuality.CUSTOM) effectiveQuality else settings.graphicsQuality) == q
+                PixelOptionChip(
+                    label = lbl,
+                    selected = isSelected,
+                    selectedColor = if (q == GraphicsQuality.CUSTOM) Color(0xFFB8860B) else ClassicPixelColors.GreenActive,
+                    modifier = Modifier.testTag("gfx_chip_${q.name.lowercase()}"),
                     onClick = {
                         if (q == GraphicsQuality.CUSTOM) {
                             onUpdate(settings.copy(autoGraphics = false, graphicsQuality = GraphicsQuality.CUSTOM))
@@ -248,154 +285,129 @@ private fun GraphicsSettingsSection(
                             )
                         }
                     },
-                    label = { Text(lbl) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = if (q == GraphicsQuality.CUSTOM) AmberGold else EmeraldPrimary,
-                        selectedLabelColor = ObsidianDeep,
-                    ),
-                    modifier = Modifier.height(48.dp).testTag("gfx_chip_${q.name.lowercase()}"),
                 )
             }
         }
 
         if (settings.graphicsQuality == GraphicsQuality.CUSTOM) {
             val cg = settings.customGraphics
-            Surface(
-                color = ObsidianDeep.copy(alpha = 0.52f),
-                border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.45f)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("custom_gfx_panel"),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pixelBevelRecessed(fill = Color(0xFF5E5E5E), bevel = 2.dp)
+                    .padding(8.dp)
+                    .testTag("custom_gfx_panel"),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SliderRow("${Strings.shadowQuality(lang)}: ${cg.shadowLevel}/3", cg.shadowLevel.toFloat(), 0f..3f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(shadowLevel = it.toInt())))
-                    }
-                    SliderRow("${Strings.textureDetail(lang)}: ${cg.textureDetail}/2", cg.textureDetail.toFloat(), 0f..2f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(textureDetail = it.toInt())))
-                    }
-                    SliderRow("${Strings.lightingQuality(lang)}: ${cg.lightingLevel}/3", cg.lightingLevel.toFloat(), 0f..3f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(lightingLevel = it.toInt())))
-                    }
-                    SliderRow("${Strings.waterQuality(lang)}: ${cg.waterQuality}/3", cg.waterQuality.toFloat(), 0f..3f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(waterQuality = it.toInt())))
-                    }
-                    SliderRow("${Strings.vegetationDensity(lang)}: ${cg.vegetationDensity}/3", cg.vegetationDensity.toFloat(), 0f..3f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(vegetationDensity = it.toInt())))
-                    }
-                    SliderRow("${Strings.entityDensity(lang)}: ${cg.entityDensity}/2", cg.entityDensity.toFloat(), 0f..2f) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(entityDensity = it.toInt())))
-                    }
-                    ToggleRow(Strings.bloomEffect(lang), cg.enableBloom) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(enableBloom = it)))
-                    }
-                    ToggleRow(Strings.dofEffect(lang), cg.enableDof) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(enableDof = it)))
-                    }
-                    ToggleRow(Strings.motionEffects(lang), cg.enableMotionEffects) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(enableMotionEffects = it)))
-                    }
-                    ToggleRow(Strings.antiAliasing(lang), cg.antiAliasing) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(antiAliasing = it)))
-                    }
-                    ToggleRow(Strings.dynamicRes(lang), cg.dynamicResolution) {
-                        onUpdate(settings.copy(customGraphics = cg.copy(dynamicResolution = it)))
-                    }
+                PixelSliderRow("${Strings.shadowQuality(lang)}: ${cg.shadowLevel}/3", cg.shadowLevel.toFloat(), 0f..3f, steps = 2) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(shadowLevel = it.toInt())))
                 }
+                PixelSliderRow("${Strings.textureDetail(lang)}: ${cg.textureDetail}/2", cg.textureDetail.toFloat(), 0f..2f, steps = 1) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(textureDetail = it.toInt())))
+                }
+                PixelSliderRow("${Strings.lightingQuality(lang)}: ${cg.lightingLevel}/3", cg.lightingLevel.toFloat(), 0f..3f, steps = 2) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(lightingLevel = it.toInt())))
+                }
+                PixelSliderRow("${Strings.waterQuality(lang)}: ${cg.waterQuality}/3", cg.waterQuality.toFloat(), 0f..3f, steps = 2) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(waterQuality = it.toInt())))
+                }
+                PixelSliderRow("${Strings.vegetationDensity(lang)}: ${cg.vegetationDensity}/3", cg.vegetationDensity.toFloat(), 0f..3f, steps = 2) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(vegetationDensity = it.toInt())))
+                }
+                PixelSliderRow("${Strings.entityDensity(lang)}: ${cg.entityDensity}/2", cg.entityDensity.toFloat(), 0f..2f, steps = 1) {
+                    onUpdate(settings.copy(customGraphics = cg.copy(entityDensity = it.toInt())))
+                }
+                PixelToggleRow(Strings.bloomEffect(lang), cg.enableBloom, { onUpdate(settings.copy(customGraphics = cg.copy(enableBloom = it))) }, onLabel = onLbl, offLabel = offLbl)
+                PixelToggleRow(Strings.dofEffect(lang), cg.enableDof, { onUpdate(settings.copy(customGraphics = cg.copy(enableDof = it))) }, onLabel = onLbl, offLabel = offLbl)
+                PixelToggleRow(Strings.motionEffects(lang), cg.enableMotionEffects, { onUpdate(settings.copy(customGraphics = cg.copy(enableMotionEffects = it))) }, onLabel = onLbl, offLabel = offLbl)
+                PixelToggleRow(Strings.antiAliasing(lang), cg.antiAliasing, { onUpdate(settings.copy(customGraphics = cg.copy(antiAliasing = it))) }, onLabel = onLbl, offLabel = offLbl)
+                PixelToggleRow(Strings.dynamicRes(lang), cg.dynamicResolution, { onUpdate(settings.copy(customGraphics = cg.copy(dynamicResolution = it))) }, onLabel = onLbl, offLabel = offLbl)
             }
         }
 
-        SliderRow(
+        PixelSliderRow(
             label = "${Strings.renderDistance(lang)}: ${if (settings.graphicsQuality == GraphicsQuality.CUSTOM) settings.customGraphics.renderDistance else settings.renderDistance}",
             value = (if (settings.graphicsQuality == GraphicsQuality.CUSTOM) settings.customGraphics.renderDistance else settings.renderDistance).toFloat(),
             range = 2f..5f,
+            steps = 2,
             onChange = {
                 val d = it.toInt()
                 onUpdate(settings.copy(autoGraphics = false, renderDistance = d, customGraphics = settings.customGraphics.copy(renderDistance = d)))
             },
         )
-        ToggleRow(Strings.showFps(lang), settings.showFps) {
-            onUpdate(settings.copy(showFps = it))
-        }
-        ToggleRow(Strings.showMinimap(lang), settings.showMinimap) {
-            onUpdate(settings.copy(showMinimap = it))
-        }
+        PixelToggleRow(Strings.showFps(lang), settings.showFps, { onUpdate(settings.copy(showFps = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelToggleRow(Strings.showMinimap(lang), settings.showMinimap, { onUpdate(settings.copy(showMinimap = it)) }, onLabel = onLbl, offLabel = offLbl)
 
-        Surface(
-            color = ObsidianDeep.copy(alpha = 0.65f),
-            border = BorderStroke(1.dp, SlateBorder),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth(),
+        // Classic Dark F3-Style Telemetry Console Box
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pixelBevelRecessed(fill = Color(0xFF1A1A1A), bevel = 2.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    "Draw Calls: ${hardwareProfile.drawCalls} • VBOs: ${hardwareProfile.vboChunks} (${hardwareProfile.visibleChunks} vis) • Tris: ${hardwareProfile.totalTriangles} • Lights: ${hardwareProfile.worldLightsCount}/4",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = EmeraldPrimary,
-                )
-                Text(
-                    "Backend: ${hardwareProfile.graphicsBackend} • Shadow: ${if (hardwareProfile.shadowMapSize > 0) "${hardwareProfile.shadowMapSize}²" else "OFF"} • Frame: ${"%.1f".format(hardwareProfile.avgFrameTimeMs)} ms",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = DiamondCyan,
-                )
-                Text(
-                    "Rec: ${hardwareProfile.recommendedQuality.name} • GPU: ${hardwareProfile.glRenderer}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
-                )
-            }
+            Text(
+                "ENGINE: ${hardwareProfile.graphicsBackend}",
+                color = ClassicPixelColors.GreenOrb,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                "DRAW: ${hardwareProfile.drawCalls}  VBO: ${hardwareProfile.vboChunks} (${hardwareProfile.visibleChunks} vis)  TRIS: ${hardwareProfile.totalTriangles}",
+                color = Color(0xFFE0E0E0),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                "SHADOW: ${if (hardwareProfile.shadowMapSize > 0) "${hardwareProfile.shadowMapSize}px Poisson-12" else "OFF"}  LIGHTS: ${hardwareProfile.worldLightsCount}/4  FRAME: ${"%.1f".format(hardwareProfile.avgFrameTimeMs)}ms",
+                color = Color(0xFF7BE8FF),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                "REC: ${hardwareProfile.recommendedQuality.name}  GPU: ${hardwareProfile.glRenderer}",
+                color = ClassicPixelColors.GoldText,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+            )
         }
     }
 }
 
 @Composable
 private fun CameraSettingsSection(settings: GameSettings, lang: AppLanguage, onUpdate: (GameSettings) -> Unit) {
-    SettingCard(accent = DiamondCyan) {
-        Text(Strings.settingsCatCamera(lang), style = MaterialTheme.typography.titleMedium, color = DiamondCyan)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val onLbl = if (lang == AppLanguage.AR) "تفعيل" else "ON"
+    val offLbl = if (lang == AppLanguage.AR) "إيقاف" else "OFF"
+    ClassicOptionGroup(title = Strings.settingsCatCamera(lang)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CameraMode.entries.forEach { cm ->
-                FilterChip(
+                PixelOptionChip(
+                    label = if (cm == CameraMode.FIRST_PERSON) Strings.firstPerson(lang) else Strings.thirdPerson(lang),
                     selected = settings.cameraMode == cm,
+                    selectedColor = ClassicPixelColors.CyanBtn,
                     onClick = { onUpdate(settings.copy(cameraMode = cm)) },
-                    label = { Text(if (cm == CameraMode.FIRST_PERSON) Strings.firstPerson(lang) else Strings.thirdPerson(lang)) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = DiamondCyan,
-                        selectedLabelColor = ObsidianDeep,
-                    ),
-                    modifier = Modifier.height(48.dp),
                 )
             }
         }
-        ToggleRow(Strings.cinematicCamera(lang), settings.cinematicCamera) {
-            onUpdate(settings.copy(cinematicCamera = it))
-        }
-        ToggleRow(Strings.worldIntroCinematic(lang), settings.worldIntroCinematic) {
-            onUpdate(settings.copy(worldIntroCinematic = it))
-        }
+        PixelToggleRow(Strings.cinematicCamera(lang), settings.cinematicCamera, { onUpdate(settings.copy(cinematicCamera = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelToggleRow(Strings.worldIntroCinematic(lang), settings.worldIntroCinematic, { onUpdate(settings.copy(worldIntroCinematic = it)) }, onLabel = onLbl, offLabel = offLbl)
     }
 }
 
 @Composable
 private fun AudioSettingsSection(settings: GameSettings, lang: AppLanguage, onUpdate: (GameSettings) -> Unit) {
-    SettingCard(accent = AmberGold) {
-        Text(Strings.audio(lang), style = MaterialTheme.typography.titleMedium, color = AmberGold)
-        ToggleRow(Strings.soundFx(lang), settings.soundEnabled) {
-            onUpdate(settings.copy(soundEnabled = it))
+    val onLbl = if (lang == AppLanguage.AR) "تفعيل" else "ON"
+    val offLbl = if (lang == AppLanguage.AR) "إيقاف" else "OFF"
+    ClassicOptionGroup(title = Strings.audio(lang)) {
+        PixelToggleRow(Strings.soundFx(lang), settings.soundEnabled, { onUpdate(settings.copy(soundEnabled = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelSliderRow("${Strings.soundFx(lang)}: ${(settings.soundVolume * 100).toInt()}%", settings.soundVolume, 0f..1f) {
+            onUpdate(settings.copy(soundVolume = it))
         }
-        SliderRow(
-            label = "${Strings.soundFx(lang)}: ${(settings.soundVolume * 100).toInt()}%",
-            value = settings.soundVolume,
-            range = 0f..1f,
-            onChange = { onUpdate(settings.copy(soundVolume = it)) },
-        )
-        ToggleRow(Strings.music(lang), settings.musicEnabled) {
-            onUpdate(settings.copy(musicEnabled = it))
+        PixelToggleRow(Strings.music(lang), settings.musicEnabled, { onUpdate(settings.copy(musicEnabled = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelSliderRow("${Strings.music(lang)}: ${(settings.musicVolume * 100).toInt()}%", settings.musicVolume, 0f..1f) {
+            onUpdate(settings.copy(musicVolume = it))
         }
-        SliderRow(
-            label = "${Strings.music(lang)}: ${(settings.musicVolume * 100).toInt()}%",
-            value = settings.musicVolume,
-            range = 0f..1f,
-            onChange = { onUpdate(settings.copy(musicVolume = it)) },
-        )
     }
 }
 
@@ -406,28 +418,20 @@ private fun ControlsSettingsSection(
     onUpdate: (GameSettings) -> Unit,
     onOpenControlsEditor: () -> Unit,
 ) {
-    SettingCard(accent = DiamondCyan) {
-        Text(Strings.controls(lang), style = MaterialTheme.typography.titleMedium, color = DiamondCyan)
-        SliderRow(
-            label = "${Strings.sensitivity(lang)}: ${(settings.sensitivity * 100).toInt()}%",
-            value = settings.sensitivity,
-            range = 0.08f..0.55f,
-            onChange = { onUpdate(settings.copy(sensitivity = it)) },
-        )
-        ToggleRow(Strings.invertY(lang), settings.invertY) {
-            onUpdate(settings.copy(invertY = it))
+    val onLbl = if (lang == AppLanguage.AR) "تفعيل" else "ON"
+    val offLbl = if (lang == AppLanguage.AR) "إيقاف" else "OFF"
+    ClassicOptionGroup(title = Strings.controls(lang)) {
+        PixelSliderRow("${Strings.sensitivity(lang)}: ${(settings.sensitivity * 100).toInt()}%", settings.sensitivity, 0.08f..0.55f) {
+            onUpdate(settings.copy(sensitivity = it))
         }
-        ToggleRow(Strings.vibration(lang), settings.vibrationEnabled) {
-            onUpdate(settings.copy(vibrationEnabled = it))
-        }
-        OutlinedButton(
+        PixelToggleRow(Strings.invertY(lang), settings.invertY, { onUpdate(settings.copy(invertY = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelToggleRow(Strings.vibration(lang), settings.vibrationEnabled, { onUpdate(settings.copy(vibrationEnabled = it)) }, onLabel = onLbl, offLabel = offLbl)
+        PixelMenuButton(
+            text = Strings.customizeControls(lang),
+            fill = ClassicPixelColors.CyanBtn,
             onClick = onOpenControlsEditor,
-            border = BorderStroke(1.dp, DiamondCyan),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("open_controls_editor_btn"),
-        ) {
-            Text(Strings.customizeControls(lang), color = DiamondCyan, fontWeight = FontWeight.Bold)
-        }
+            modifier = Modifier.fillMaxWidth().testTag("open_controls_editor_btn"),
+        )
     }
 }
 
@@ -438,64 +442,48 @@ private fun SystemSettingsSection(
     lang: AppLanguage,
     onUpdate: (GameSettings) -> Unit,
 ) {
-    SettingCard(accent = EmeraldPrimary) {
-        Text(Strings.language(lang), style = MaterialTheme.typography.titleMedium, color = EmeraldPrimary)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    ClassicOptionGroup(title = Strings.language(lang)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppLanguage.entries.forEach { l ->
-                FilterChip(
+                PixelOptionChip(
+                    label = l.displayName,
                     selected = settings.language == l,
                     onClick = { onUpdate(settings.copy(language = l)) },
-                    label = { Text(l.displayName) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = EmeraldPrimary,
-                        selectedLabelColor = ObsidianDeep,
-                    ),
-                    modifier = Modifier.height(48.dp),
                 )
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text("CPU: ${hardwareProfile.cpuCores} cores • RAM: ${hardwareProfile.totalRamMb} MB • Pressure: ${hardwareProfile.memoryPressurePercent}%", style = MaterialTheme.typography.labelSmall, color = DiamondCyan)
-        Text("${hardwareProfile.screenWidth}×${hardwareProfile.screenHeight} @ ${hardwareProfile.refreshRateHz.toInt()}Hz • Active World Lights: ${hardwareProfile.worldLightsCount}/4", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-        Text("Renderer: ${hardwareProfile.glRenderer} (${hardwareProfile.graphicsBackend})", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-    }
-}
-
-@Composable
-private fun SettingCard(accent: Color = SlateBorder, content: @Composable () -> Unit) {
-    RoyoGlassPanel(
-        cornerRadius = 14.dp,
-        accentBorder = accent.copy(alpha = 0.45f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            content()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pixelBevelRecessed(fill = Color(0xFF1A1A1A), bevel = 2.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text("CPU: ${hardwareProfile.cpuCores} cores • RAM: ${hardwareProfile.totalRamMb} MB • Pressure: ${hardwareProfile.memoryPressurePercent}%", color = Color(0xFF7BE8FF), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text("DISPLAY: ${hardwareProfile.screenWidth}×${hardwareProfile.screenHeight} @ ${hardwareProfile.refreshRateHz.toInt()}Hz", color = Color(0xFFE0E0E0), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text("RENDERER: ${hardwareProfile.glRenderer} (${hardwareProfile.graphicsBackend})", color = ClassicPixelColors.GreenOrb, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
     }
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = TextPrimary, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary, checkedThumbColor = ObsidianDeep),
+private fun ClassicOptionGroup(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pixelBevelRaised(fill = ClassicPixelColors.PanelFill, bevel = 2.dp, border = 1.5.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            color = ClassicPixelColors.TextDark,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
         )
-    }
-}
-
-@Composable
-private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    Column {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = DiamondCyan, activeTrackColor = EmeraldPrimary),
-        )
+        content()
     }
 }
 
@@ -505,37 +493,56 @@ fun AboutScreen(language: AppLanguage, onBack: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OverlayGlassStrong)
+            .background(ClassicPixelColors.BackdropTint)
             .safeDrawingPadding()
-            .padding(20.dp)
+            .padding(18.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(
+        PixelBevelPanel(
+            contentPadding = 16.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .align(Alignment.Center)
-                .verticalScroll(rememberScrollState()),
+                .widthIn(max = 760.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("about_back_btn")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language), tint = TextPrimary)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(Strings.aboutTitle(language), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-            }
-            Spacer(Modifier.height(14.dp))
-            RoyoGlassPanel(
-                cornerRadius = 16.dp,
-                accentBorder = EmeraldPrimary.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "ROYO CRAFT ™ • v4.0.0",
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize),
-                        color = EmeraldPrimary,
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PixelBevelButton(
+                        fill = ClassicPixelColors.StoneBtn,
+                        onClick = onBack,
+                        modifier = Modifier.size(48.dp).testTag("about_back_btn"),
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language), tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                    PixelTitleText(
+                        text = Strings.aboutTitle(language),
+                        color = ClassicPixelColors.TextDark,
+                        shadowColor = Color.White.copy(alpha = 0.65f),
+                        fontSize = 19.sp,
                     )
-                    Text(Strings.aboutBody(language), style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pixelBevelRecessed(fill = Color(0xFF1F1F1F), bevel = 2.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PixelTitleText(
+                        text = "ROYO CRAFT ™ • v8.0.0",
+                        color = ClassicPixelColors.GreenOrb,
+                        fontSize = 20.sp,
+                    )
+                    Text(
+                        text = Strings.aboutBody(language),
+                        color = Color(0xFFECECEC),
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 20.sp,
+                    )
                 }
             }
         }
@@ -555,70 +562,65 @@ fun PauseOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OverlayGlassStrong)
+            .background(ClassicPixelColors.BackdropTint)
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        RoyoGlassPanel(
-            cornerRadius = 18.dp,
-            accentBorder = DiamondCyan.copy(alpha = 0.55f),
-            fillAlpha = 0.94f,
-            modifier = Modifier.widthIn(min = 320.dp, max = 420.dp).padding(16.dp),
+        PixelBevelPanel(
+            contentPadding = 18.dp,
+            modifier = Modifier.widthIn(min = 320.dp, max = 440.dp).padding(16.dp),
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(Strings.paused(language), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-                Spacer(Modifier.height(4.dp))
-                Button(
+                PixelTitleText(
+                    text = Strings.paused(language),
+                    color = ClassicPixelColors.TextDark,
+                    shadowColor = Color.White.copy(alpha = 0.65f),
+                    fontSize = 22.sp,
+                )
+                Spacer(Modifier.height(2.dp))
+                PixelMenuButton(
+                    text = Strings.resume(language),
+                    icon = Icons.Default.PlayArrow,
+                    fill = ClassicPixelColors.GreenActive,
                     onClick = onResume,
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = ObsidianDeep),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("pause_resume_btn"),
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.resume(language), fontWeight = FontWeight.Bold)
-                }
+                    modifier = Modifier.fillMaxWidth().testTag("pause_resume_btn"),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
+                    PixelMenuButton(
+                        text = Strings.saveGame(language),
+                        icon = Icons.Default.Save,
+                        fill = ClassicPixelColors.CyanBtn,
                         onClick = onSave,
-                        border = BorderStroke(1.dp, DiamondCyan),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("pause_save_btn"),
-                    ) {
-                        Icon(Icons.Default.Save, contentDescription = null, tint = DiamondCyan)
-                        Spacer(Modifier.width(4.dp))
-                        Text(Strings.saveGame(language), color = TextPrimary)
-                    }
-                    OutlinedButton(
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f).testTag("pause_save_btn"),
+                    )
+                    PixelMenuButton(
+                        text = Strings.loadLastSave(language),
+                        icon = Icons.Default.Refresh,
+                        fill = Color(0xFFB3861B),
                         onClick = onReloadSave,
-                        border = BorderStroke(1.dp, AmberGold),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("pause_reload_btn"),
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, tint = AmberGold)
-                        Spacer(Modifier.width(4.dp))
-                        Text(Strings.loadLastSave(language), color = TextPrimary)
-                    }
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f).testTag("pause_reload_btn"),
+                    )
                 }
-                OutlinedButton(
+                PixelMenuButton(
+                    text = Strings.settings(language),
+                    icon = Icons.Default.Settings,
+                    fill = ClassicPixelColors.StoneBtn,
                     onClick = onSettings,
-                    border = BorderStroke(1.dp, SlateBorder),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("pause_settings_btn"),
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = null, tint = TextSecondary)
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.settings(language), color = TextPrimary)
-                }
-                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth().testTag("pause_settings_btn"),
+                )
+                PixelMenuButton(
+                    text = Strings.mainMenu(language),
+                    icon = Icons.Default.Home,
+                    fill = ClassicPixelColors.DangerRed,
                     onClick = onMainMenu,
-                    border = BorderStroke(1.dp, TerracottaRed.copy(alpha = 0.7f)),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("pause_menu_btn"),
-                ) {
-                    Icon(Icons.Default.Home, contentDescription = null, tint = TerracottaRed)
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.mainMenu(language), color = TerracottaRed)
-                }
+                    modifier = Modifier.fillMaxWidth().testTag("pause_menu_btn"),
+                )
             }
         }
     }
@@ -634,40 +636,46 @@ fun DeathOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TerracottaRed.copy(alpha = 0.42f))
+            .background(Color(0x99581010))
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        RoyoGlassPanel(
-            cornerRadius = 18.dp,
-            accentBorder = TerracottaRed,
-            fillAlpha = 0.94f,
+        PixelBevelPanel(
+            contentPadding = 20.dp,
             modifier = Modifier.widthIn(min = 320.dp, max = 420.dp),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(Strings.youDied(language), style = MaterialTheme.typography.headlineLarge, color = TerracottaRed)
+                PixelTitleText(
+                    text = Strings.youDied(language),
+                    color = ClassicPixelColors.DangerRed,
+                    shadowColor = Color.Black,
+                    fontSize = 24.sp,
+                )
                 if (mode == GameMode.HARDCORE) {
-                    Text(Strings.hardcoreDead(language), style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
+                    Text(
+                        Strings.hardcoreDead(language),
+                        color = ClassicPixelColors.TextDark,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
                 } else {
-                    Button(
+                    PixelMenuButton(
+                        text = Strings.respawn(language),
+                        fill = ClassicPixelColors.GreenActive,
                         onClick = onRespawn,
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = ObsidianDeep),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("death_respawn_btn"),
-                    ) {
-                        Text(Strings.respawn(language), fontWeight = FontWeight.Bold)
-                    }
+                        modifier = Modifier.fillMaxWidth().testTag("death_respawn_btn"),
+                    )
                 }
-                OutlinedButton(
+                PixelMenuButton(
+                    text = Strings.mainMenu(language),
+                    fill = ClassicPixelColors.StoneBtn,
                     onClick = onMainMenu,
-                    border = BorderStroke(1.dp, SlateBorder),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("death_menu_btn"),
-                ) {
-                    Text(Strings.mainMenu(language), color = TextPrimary)
-                }
+                    modifier = Modifier.fillMaxWidth().testTag("death_menu_btn"),
+                )
             }
         }
     }

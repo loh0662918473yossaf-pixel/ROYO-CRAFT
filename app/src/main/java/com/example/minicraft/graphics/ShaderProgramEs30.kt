@@ -170,19 +170,37 @@ object ShaderProgramEs30 {
                 return 1.0;
             }
             float ndotl = max(dot(N, L), 0.0);
-            float bias = max(0.0038 * (1.0 - ndotl), 0.0012);
+            float bias = max(0.0036 * (1.0 - ndotl), 0.0010);
+            // Interleaved screen-space rotation prevents banding on soft shadow penumbras
+            float rotAngle = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283185;
+            float cr = cos(rotAngle);
+            float sr = sin(rotAngle);
+            mat2 rot = mat2(cr, -sr, sr, cr);
+            float spread = uShadowTexelSize * (uShadowLevel >= 2.5 ? 2.15 : 1.55);
+            vec2 poisson[12];
+            poisson[0] = vec2(-0.326, -0.406);
+            poisson[1] = vec2(-0.840, -0.074);
+            poisson[2] = vec2(-0.696,  0.457);
+            poisson[3] = vec2(-0.203,  0.621);
+            poisson[4] = vec2( 0.962, -0.195);
+            poisson[5] = vec2( 0.473, -0.480);
+            poisson[6] = vec2( 0.519,  0.767);
+            poisson[7] = vec2( 0.185, -0.893);
+            poisson[8] = vec2( 0.507,  0.064);
+            poisson[9] = vec2( 0.896,  0.412);
+            poisson[10] = vec2(-0.322, -0.933);
+            poisson[11] = vec2(-0.792, -0.598);
+            int taps = uShadowLevel >= 1.5 ? 12 : 4;
             float shadow = 0.0;
-            for (int y = -1; y <= 1; y++) {
-                for (int x = -1; x <= 1; x++) {
-                    vec2 offs = vec2(float(x), float(y)) * uShadowTexelSize;
-                    float depth = texture(uShadowMap, proj.xy + offs).r;
-                    shadow += (proj.z - bias > depth) ? 0.0 : 1.0;
-                }
+            for (int i = 0; i < 12; i++) {
+                if (i >= taps) break;
+                vec2 offs = (rot * poisson[i]) * spread;
+                float depth = texture(uShadowMap, proj.xy + offs).r;
+                shadow += (proj.z - bias > depth) ? 0.0 : 1.0;
             }
-            shadow /= 9.0;
-            // Fade shadow edges smoothly near frustum border
+            shadow /= float(taps);
             float edge = max(abs(proj.x - 0.5), abs(proj.y - 0.5)) * 2.0;
-            float fade = 1.0 - smoothstep(0.78, 0.98, edge);
+            float fade = 1.0 - smoothstep(0.76, 0.98, edge);
             return mix(1.0, shadow, fade);
         }
 
@@ -236,29 +254,36 @@ object ShaderProgramEs30 {
                 albedo = mix(albedo, uHorizonColor * 1.28, fresnelG * 0.55);
                 outAlpha = clamp(tex.a + fresnelG * 0.34, 0.22, 0.92);
             } else if (uPassMode > 1.5) {
-                // MULTI-WAVE REFLECTIVE WATER (sunset sky mirror, sun shimmer path, caustics, foam)
-                roughness = 0.08 + (1.0 - min(uWaterQuality / 3.0, 1.0)) * 0.16;
-                float rippleX = cos(vWorldPos.x * 2.3 + uTime * 2.5) * 0.068;
-                float rippleZ = sin(vWorldPos.z * 2.5 - uTime * 2.1) * 0.068;
-                N = normalize(N + vec3(rippleX, 0.0, rippleZ) * max(uWaterQuality, 0.4) * 0.58);
+                // V8 MULTI-OCTAVE REFLECTIVE WATER (sky/cloud mirror, golden sun shimmer, dual caustics, foam)
+                roughness = 0.06 + (1.0 - min(uWaterQuality / 3.0, 1.0)) * 0.14;
+                float r1x = cos(vWorldPos.x * 2.2 + uTime * 2.4) * 0.056;
+                float r1z = sin(vWorldPos.z * 2.4 - uTime * 2.0) * 0.056;
+                float r2x = sin((vWorldPos.x + vWorldPos.z) * 4.1 - uTime * 3.1) * 0.028;
+                float r2z = cos((vWorldPos.x - vWorldPos.z) * 3.8 + uTime * 2.7) * 0.028;
+                N = normalize(N + vec3(r1x + r2x, 0.0, r1z + r2z) * max(uWaterQuality, 0.45) * 0.62);
                 H = normalize(V + L);
-                float fresnelW = pow(1.0 - max(dot(N, V), 0.0), 3.1);
-                float caust = sin(vWorldPos.x * 3.1 + uTime * 2.4) * cos(vWorldPos.z * 3.0 - uTime * 2.0);
+                float fresnelW = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+                float cA = sin(vWorldPos.x * 3.2 + uTime * 2.4) * cos(vWorldPos.z * 3.1 - uTime * 2.0);
+                float cB = sin((vWorldPos.x - vWorldPos.z) * 2.6 + uTime * 1.9);
+                float caust = max(cA + cB * 0.45, 0.0);
                 vec3 reflDir = reflect(-V, N);
-                float reflSkyT = clamp(reflDir.y * 1.4, 0.0, 1.0);
-                vec3 reflSky = mix(uHorizonColor * 1.18, uFogColor * 0.88, reflSkyT);
+                float reflSkyT = clamp(reflDir.y * 1.35, 0.0, 1.0);
+                vec3 reflSky = mix(uHorizonColor * 1.24, uFogColor * 0.86, reflSkyT);
+                // Soft reflected cloud wisp modulation
+                float cWisp = smoothstep(0.35, 0.82, sin(reflDir.x * 4.0 + uTime * 0.12) * cos(reflDir.z * 4.2 - uTime * 0.08) * 0.5 + 0.5);
+                reflSky = mix(reflSky, mix(vec3(1.0), uSunColor, 0.32), cWisp * 0.22 * (1.0 - reflSkyT * 0.5));
                 // Crisp shimmering golden sun path across rippling water
-                float sunGlint = pow(max(dot(reflDir, L), 0.0), 42.0) * 1.55;
-                float sunBroad = pow(max(dot(reflDir, L), 0.0), 7.5) * 0.45;
-                vec3 deepTint = vec3(0.03, 0.18, 0.38);
-                vec3 shallowTint = vec3(0.14, 0.62, 0.84);
-                albedo = mix(albedo, mix(deepTint, shallowTint, clamp(0.52 + vWaveHeight * 5.2, 0.0, 1.0)), 0.36);
+                float sunGlint = pow(max(dot(reflDir, L), 0.0), 54.0) * 1.85;
+                float sunBroad = pow(max(dot(reflDir, L), 0.0), 8.0) * 0.48;
+                vec3 deepTint = vec3(0.02, 0.16, 0.36);
+                vec3 shallowTint = vec3(0.12, 0.64, 0.86);
+                albedo = mix(albedo, mix(deepTint, shallowTint, clamp(0.50 + vWaveHeight * 5.6, 0.0, 1.0)), 0.40);
                 if (uWaterQuality > 1.0) {
-                    albedo += vec3(0.10, 0.28, 0.36) * max(caust, 0.0) * 0.54;
-                    float foam = smoothstep(0.044, 0.078, vWaveHeight);
-                    albedo = mix(albedo, vec3(0.95, 0.98, 1.0), foam * 0.52);
+                    albedo += vec3(0.10, 0.32, 0.40) * caust * 0.42;
+                    float foam = smoothstep(0.042, 0.076, vWaveHeight);
+                    albedo = mix(albedo, vec3(0.95, 0.99, 1.0), foam * 0.56);
                 }
-                albedo = mix(albedo, reflSky, clamp(fresnelW * (0.48 + 0.18 * uWaterQuality), 0.16, 0.82));
+                albedo = mix(albedo, reflSky, clamp(fresnelW * (0.50 + 0.19 * uWaterQuality), 0.18, 0.86));
                 albedo += uSunColor * (sunGlint + sunBroad);
                 // Reflect nearby glowing world lights (Obsidian Portal magenta & torch amber) on ripples!
                 if (uLightingLevel > 0.5) {
@@ -360,10 +385,11 @@ object ShaderProgramEs30 {
                 litColor = mix(litColor, vec3(0.04, 0.25, 0.44), 0.36);
             }
 
-            // Atmospheric perspective fog (tone mapping & bloom happen in full-scene PostProcess pass!)
-            float fog = 1.0 - exp(-pow(vDist * uFogDensity, 2.0));
+            // Atmospheric perspective fog + soft valley mist (height-attenuated golden-hour depth)
+            float heightMist = exp(-max(vWorldPos.y - 14.0, 0.0) * 0.085) * 0.18 * clamp(vDist / 48.0, 0.0, 1.0);
+            float fog = clamp(1.0 - exp(-pow(vDist * uFogDensity, 2.0)) + heightMist, 0.0, 1.0);
             vec3 fogMix = mix(uHorizonColor, uFogColor, clamp(vDist / 110.0, 0.0, 1.0));
-            vec3 col = mix(litColor, fogMix, clamp(fog, 0.0, 1.0));
+            vec3 col = mix(litColor, fogMix, fog);
             fragColor = vec4(clamp(col, 0.0, 1.0), outAlpha);
         }
     """.trimIndent()
@@ -513,47 +539,49 @@ object ShaderProgramEs30 {
         void main() {
             vec3 col = sampleScene(vUv);
 
-            // Real Screen-Space Bright-Pass Bloom (8-tap radial soft halo)
+            // Real Screen-Space Bright-Pass Bloom (12-tap dual-ring + diagonal halo)
             if (uBloomStrength > 0.01) {
                 vec3 bloom = vec3(0.0);
-                float r1 = 3.2;
-                float r2 = 6.8;
-                vec2 dirs[4];
+                float r1 = 2.8;
+                float r2 = 6.2;
+                vec2 dirs[6];
                 dirs[0] = vec2(1.0, 0.0);
                 dirs[1] = vec2(-1.0, 0.0);
                 dirs[2] = vec2(0.0, 1.0);
                 dirs[3] = vec2(0.0, -1.0);
-                for (int i = 0; i < 4; i++) {
+                dirs[4] = vec2(0.707, 0.707);
+                dirs[5] = vec2(-0.707, -0.707);
+                for (int i = 0; i < 6; i++) {
                     vec3 s1 = texture(uSceneTex, vUv + dirs[i] * uTexelSize * r1).rgb;
                     vec3 s2 = texture(uSceneTex, vUv + dirs[i] * uTexelSize * r2).rgb;
-                    bloom += max(s1 - vec3(0.58), vec3(0.0));
-                    bloom += max(s2 - vec3(0.66), vec3(0.0)) * 0.72;
+                    bloom += max(s1 - vec3(0.56), vec3(0.0));
+                    bloom += max(s2 - vec3(0.64), vec3(0.0)) * 0.72;
                 }
-                col += (bloom * 0.125) * uBloomStrength * 0.96;
+                col += (bloom * (1.0 / 11.0)) * uBloomStrength * 1.05;
             }
 
             // Screen-space radial volumetric God Rays toward the sun
             if (uSunVisible > 0.05) {
                 vec2 delta = (vUv - uSunScreenPos) * (1.0 / 8.0) * 0.88;
                 vec2 coord = vUv;
-                float weight = 0.24 * uSunVisible;
+                float weight = 0.25 * uSunVisible;
                 vec3 shaft = vec3(0.0);
                 for (int i = 0; i < 8; i++) {
                     coord -= delta;
                     vec3 sc = texture(uSceneTex, clamp(coord, 0.002, 0.998)).rgb;
-                    shaft += max(sc - vec3(0.62), vec3(0.0)) * weight;
-                    weight *= 0.82;
+                    shaft += max(sc - vec3(0.60), vec3(0.0)) * weight;
+                    weight *= 0.83;
                 }
-                col += shaft * vec3(1.0, 0.92, 0.78) * 0.35;
+                col += shaft * vec3(1.0, 0.92, 0.76) * 0.36;
             }
 
-            // Dynamic Exposure + ACES Filmic Tone Mapping + Warm/Cool Color Balance
+            // Dynamic Exposure + ACES Filmic Tone Mapping + Warm/Cool Color Balance + Crisp Saturation
             vec3 exposed = col * uExposure;
-            vec3 mapped = acesToneMap(exposed * 1.14);
-            // Slight emerald-cyan shadow depth + sunlit highlight warmth
+            vec3 mapped = acesToneMap(exposed * 1.16);
             float lum = luma(mapped);
-            mapped = mix(mapped * vec3(0.95, 1.01, 1.06), mapped * vec3(1.03, 1.01, 0.97), smoothstep(0.2, 0.8, lum));
-            col = mix(exposed, mapped, 0.62);
+            mapped = mix(mapped * vec3(0.95, 1.01, 1.06), mapped * vec3(1.04, 1.01, 0.96), smoothstep(0.2, 0.8, lum));
+            mapped = mix(vec3(lum), mapped, 1.10);
+            col = mix(exposed, mapped, 0.66);
 
             // Subtle cinematic edge vignette
             vec2 centered = vUv - 0.5;

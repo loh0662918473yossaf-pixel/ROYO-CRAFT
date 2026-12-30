@@ -1,8 +1,8 @@
 package com.example.minicraft.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -26,15 +25,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,24 +34,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.minicraft.core.AppLanguage
 import com.example.minicraft.core.MultiplayerUiState
 import com.example.minicraft.core.Strings
-import com.example.minicraft.ui.components.RoyoGlassPanel
+import com.example.minicraft.ui.components.ClassicPixelColors
+import com.example.minicraft.ui.components.PixelBevelButton
+import com.example.minicraft.ui.components.PixelBevelPanel
+import com.example.minicraft.ui.components.PixelMenuButton
+import com.example.minicraft.ui.components.PixelStackText
+import com.example.minicraft.ui.components.PixelTextField
+import com.example.minicraft.ui.components.PixelTitleText
 import com.example.minicraft.ui.components.RoyoStatusPulse
-import com.example.ui.theme.AmberGold
-import com.example.ui.theme.DiamondCyan
-import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.ObsidianDeep
-import com.example.ui.theme.OverlayGlassStrong
-import com.example.ui.theme.SlateBorder
-import com.example.ui.theme.SlateCard
-import com.example.ui.theme.TerracottaRed
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.TextSecondary
+import com.example.minicraft.ui.components.pixelBevelRaised
+import com.example.minicraft.ui.components.pixelBevelRecessed
 
 @Composable
 fun MultiplayerScreen(
@@ -80,233 +72,224 @@ fun MultiplayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OverlayGlassStrong)
+            .background(ClassicPixelColors.BackdropTint)
             .safeDrawingPadding()
-            .padding(18.dp)
+            .padding(14.dp),
     ) {
-        Column(
+        PixelBevelPanel(
+            contentPadding = 12.dp,
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 860.dp)
+                .widthIn(max = 900.dp)
                 .align(Alignment.Center),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("mp_back_btn")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language), tint = TextPrimary)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Default.Wifi, contentDescription = null, tint = DiamondCyan)
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.multiplayer(language), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-                }
-
-                Surface(
-                    color = if (mpState.isConnected) EmeraldPrimary.copy(alpha = 0.22f) else SlateCard,
-                    border = BorderStroke(1.dp, if (mpState.isConnected) EmeraldPrimary else SlateBorder),
-                    shape = RoundedCornerShape(12.dp),
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PixelBevelButton(
+                            fill = ClassicPixelColors.StoneBtn,
+                            onClick = onBack,
+                            modifier = Modifier.size(48.dp).testTag("mp_back_btn"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.back(language), tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
+                        Icon(Icons.Default.Wifi, contentDescription = null, tint = ClassicPixelColors.TextDark)
+                        PixelTitleText(
+                            text = Strings.multiplayer(language),
+                            color = ClassicPixelColors.TextDark,
+                            shadowColor = Color.White.copy(alpha = 0.65f),
+                            fontSize = 19.sp,
+                        )
+                    }
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier
+                            .pixelBevelRecessed(fill = Color(0xFF222222), bevel = 1.5.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
                         RoyoStatusPulse(active = mpState.isConnected || mpState.isHosting)
-                        Text(
+                        PixelStackText(
                             text = if (mpState.isHosting) "HOST • ${mpState.localIp}:${mpState.port}"
                             else if (mpState.isConnected) "ONLINE • ${mpState.connectedPlayers.size + 1}"
                             else "LAN / HOTSPOT",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (mpState.isConnected) EmeraldPrimary else DiamondCyan,
+                            color = if (mpState.isConnected) ClassicPixelColors.GreenOrb else Color(0xFF7BE8FF),
+                            fontSize = 10.sp,
                         )
                     }
                 }
-            }
 
-            // Honest Wi-Fi Hotspot / Offline notice
-            Surface(
-                color = AmberGold.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.55f)),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = Strings.mpNotice(language),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AmberGold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-
-            // Two-column landscape layout
-            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Left column: Controls & Join form
-                RoyoGlassPanel(
-                    accentBorder = EmeraldPrimary.copy(alpha = 0.45f),
-                    modifier = Modifier.weight(1.1f).fillMaxSize(),
+                // Offline Wi-Fi notice banner
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pixelBevelRecessed(fill = Color(0xFF3E341C), bevel = 1.5.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
+                    Text(
+                        text = Strings.mpNotice(language),
+                        color = ClassicPixelColors.GoldText,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+
+                Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Left column: Host / Join Controls
+                    Column(
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .fillMaxSize()
+                            .pixelBevelRecessed(fill = Color(0xFF9F9F9F), bevel = 2.dp)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        PixelTextField(
                             value = playerName,
                             onValueChange = { playerName = it.take(18) },
-                            label = { Text(Strings.playerName(language)) },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = EmeraldPrimary,
-                                unfocusedBorderColor = SlateBorder,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary,
-                            ),
+                            label = Strings.playerName(language),
                             modifier = Modifier.fillMaxWidth().testTag("mp_player_name_input"),
                         )
-
-                        OutlinedTextField(
+                        PixelTextField(
                             value = hostInput,
                             onValueChange = { hostInput = it.take(32) },
-                            label = { Text(Strings.mpHostAddress(language)) },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = DiamondCyan,
-                                unfocusedBorderColor = SlateBorder,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary,
-                            ),
+                            label = Strings.mpHostAddress(language),
                             modifier = Modifier.fillMaxWidth().testTag("mp_host_input"),
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Button(
+                            PixelMenuButton(
+                                text = Strings.mpCreateRoom(language),
+                                icon = Icons.Default.Lan,
+                                fill = ClassicPixelColors.GreenActive,
                                 onClick = { onCreateRoom(playerName) },
-                                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary, contentColor = ObsidianDeep),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("mp_create_room_btn"),
-                            ) {
-                                Icon(Icons.Default.Lan, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(Strings.mpCreateRoom(language), fontWeight = FontWeight.Bold, maxLines = 1)
-                            }
-                            Button(
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f).testTag("mp_create_room_btn"),
+                            )
+                            PixelMenuButton(
+                                text = Strings.mpConnect(language),
+                                fill = ClassicPixelColors.CyanBtn,
                                 onClick = { onJoinRoom(hostInput, playerName) },
-                                colors = ButtonDefaults.buttonColors(containerColor = DiamondCyan, contentColor = ObsidianDeep),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("mp_connect_btn"),
-                            ) {
-                                Text(Strings.mpConnect(language), fontWeight = FontWeight.Bold, maxLines = 1)
-                            }
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f).testTag("mp_connect_btn"),
+                            )
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
+                            PixelMenuButton(
+                                text = Strings.mpPlayLocal(language),
+                                icon = Icons.Default.PlayArrow,
+                                fill = ClassicPixelColors.StoneBtn,
                                 onClick = onPlayLocal,
-                                border = BorderStroke(1.dp, SlateBorder),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("mp_play_local_btn"),
-                            ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(Strings.mpPlayLocal(language), color = TextPrimary, maxLines = 1)
-                            }
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f).testTag("mp_play_local_btn"),
+                            )
                             if (mpState.isConnected || mpState.isHosting || mpState.isConnecting) {
-                                OutlinedButton(
+                                PixelMenuButton(
+                                    text = Strings.mpDisconnect(language),
+                                    icon = Icons.Default.Close,
+                                    fill = ClassicPixelColors.DangerRed,
                                     onClick = onDisconnect,
-                                    border = BorderStroke(1.dp, TerracottaRed),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.weight(1f).height(48.dp).testTag("mp_disconnect_btn"),
-                                ) {
-                                    Icon(Icons.Default.Close, contentDescription = null, tint = TerracottaRed, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(Strings.mpDisconnect(language), color = TerracottaRed, maxLines = 1)
-                                }
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.weight(1f).testTag("mp_disconnect_btn"),
+                                )
                             }
                         }
 
-                        // Status & traffic info
                         if (mpState.statusMessage.isNotBlank() || mpState.lastError != null) {
-                            Text(
-                                text = mpState.lastError ?: mpState.statusMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (mpState.lastError != null) TerracottaRed else EmeraldPrimary,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .pixelBevelRecessed(fill = Color(0xFF1F1F1F), bevel = 1.5.dp)
+                                    .padding(8.dp),
+                            ) {
+                                Text(
+                                    text = mpState.lastError ?: mpState.statusMessage,
+                                    color = if (mpState.lastError != null) Color(0xFFFF6B6B) else ClassicPixelColors.GreenOrb,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                )
+                            }
                         }
                         if (mpState.bytesSent > 0 || mpState.bytesReceived > 0) {
                             Text(
                                 text = "TX: ${mpState.bytesSent} B  •  RX: ${mpState.bytesReceived} B  •  Token: ${mpState.sessionToken.ifBlank { "client" }}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary,
+                                color = ClassicPixelColors.TextDark,
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
-                }
 
-                // Right column: Discovered LAN Rooms & Connected Players
-                RoyoGlassPanel(
-                    accentBorder = DiamondCyan.copy(alpha = 0.45f),
-                    modifier = Modifier.weight(0.95f).fillMaxSize(),
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(Strings.mpNearbyHosts(language), style = MaterialTheme.typography.titleSmall, color = DiamondCyan)
+                    // Right column: Server List & Connected Players
+                    Column(
+                        modifier = Modifier
+                            .weight(0.95f)
+                            .fillMaxSize()
+                            .pixelBevelRecessed(fill = Color(0xFF2B2B2B), bevel = 2.dp)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PixelStackText(text = Strings.mpNearbyHosts(language), color = Color(0xFF7BE8FF), fontSize = 12.sp)
                         if (mpState.discoveredHosts.isEmpty()) {
                             Text(
                                 text = if (language == AppLanguage.AR) "جارٍ البحث عبر UDP عن غرف محلية..." else "Scanning local Wi-Fi/Hotspot via UDP...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
+                                color = Color(0xFFB5B5B5),
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
                             )
                         } else {
                             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(mpState.discoveredHosts) { host ->
-                                    Surface(
-                                        onClick = {
-                                            hostInput = "${host.hostIp}:${host.port}"
-                                            onJoinRoom(hostInput, playerName)
-                                        },
-                                        color = ObsidianDeep.copy(alpha = 0.72f),
-                                        border = BorderStroke(1.dp, DiamondCyan.copy(alpha = 0.6f)),
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.fillMaxWidth().testTag("mp_host_${host.hostIp}"),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
-                                            Column {
-                                                Text("${host.worldName} (${host.name})", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-                                                Text("${host.hostIp}:${host.port} • ${host.playerCount}p", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .pixelBevelRaised(fill = Color(0xFF4A4A4A), bevel = 2.dp, border = 1.5.dp)
+                                            .clickable {
+                                                hostInput = "${host.hostIp}:${host.port}"
+                                                onJoinRoom(hostInput, playerName)
                                             }
-                                            Text(Strings.mpJoinRoom(language), style = MaterialTheme.typography.labelSmall, color = DiamondCyan)
+                                            .padding(10.dp)
+                                            .testTag("mp_host_${host.hostIp}"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Column {
+                                            PixelStackText("${host.worldName} (${host.name})", color = Color.White, fontSize = 11.sp)
+                                            Text("${host.hostIp}:${host.port} • ${host.playerCount}p", color = Color(0xFFD0D0D0), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                                         }
+                                        PixelStackText(Strings.mpJoinRoom(language), color = ClassicPixelColors.GreenOrb, fontSize = 10.sp)
                                     }
                                 }
                             }
                         }
 
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Groups, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
-                            Text(
-                                "${Strings.mpPlayersList(language)} (${mpState.connectedPlayers.size})",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = EmeraldPrimary,
-                            )
+                            Icon(Icons.Default.Groups, contentDescription = null, tint = ClassicPixelColors.GreenOrb, modifier = Modifier.size(18.dp))
+                            PixelStackText("${Strings.mpPlayersList(language)} (${mpState.connectedPlayers.size})", color = ClassicPixelColors.GreenOrb, fontSize = 11.sp)
                         }
                         if (mpState.connectedPlayers.isEmpty()) {
                             Text(
                                 text = if (language == AppLanguage.AR) "لا يوجد لاعبون متصلون حالياً." else "No remote players connected yet.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
+                                color = Color(0xFFB5B5B5),
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
                             )
                         } else {
                             mpState.connectedPlayers.forEach { p ->
                                 Text(
                                     text = "• ${p.name} ${if (p.isHost) "(HOST)" else ""} — ${p.x.toInt()},${p.y.toInt()},${p.z.toInt()}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary,
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
                                 )
                             }
                         }

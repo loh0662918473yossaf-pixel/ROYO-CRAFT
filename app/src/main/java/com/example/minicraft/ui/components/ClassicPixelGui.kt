@@ -3,12 +3,23 @@ package com.example.minicraft.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,11 +29,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -57,6 +72,14 @@ object ClassicPixelColors {
     val EnchantTooltipOuter = Color(0xFF240046)
     val LapisBlue = Color(0xFF345CE0)
     val ArrowGray = Color(0xFF828282)
+    val StoneBtn = Color(0xFF7D7D7D)
+    val StoneBtnDark = Color(0xFF565656)
+    val StoneBtnSelected = Color(0xFF39A845)
+    val DangerRed = Color(0xFFB63A32)
+    val CyanBtn = Color(0xFF2889A8)
+    val GoldText = Color(0xFFFFD84D)
+    val BackdropTint = Color(0xB8141414)
+    val RecessedWell = Color(0xFF3B3B3B)
 }
 
 fun Modifier.pixelBevelRaised(
@@ -340,3 +363,258 @@ fun PixelRecipeBookIcon(modifier: Modifier = Modifier) {
         drawRect(Color(0xFF2B2B2B), Offset(w * 0.10f, h * 0.12f), Size(w * 0.80f, h * 0.76f), style = Stroke(1.5.dp.toPx()))
     }
 }
+
+/**
+ * Embossed classic Minecraft-style heading with crisp pixel drop shadow.
+ */
+@Composable
+fun PixelTitleText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+    shadowColor: Color = Color(0xFF262626),
+    fontSize: TextUnit = 18.sp,
+    maxLines: Int = 1,
+) {
+    Box(modifier = modifier) {
+        Text(
+            text = text,
+            color = shadowColor,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp, top = 2.dp),
+        )
+        Text(
+            text = text,
+            color = color,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Authentic beveled classic Minecraft stone/green/red button with >=48dp touch height.
+ */
+@Composable
+fun PixelMenuButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    fill: Color = ClassicPixelColors.StoneBtn,
+    textColor: Color = Color.White,
+    enabled: Boolean = true,
+    fontSize: TextUnit = 13.sp,
+) {
+    val actualFill = if (enabled) fill else ClassicPixelColors.StoneBtnDark
+    val actualText = if (enabled) textColor else Color(0xFFA8A8A8)
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pixelBevelRaised(fill = actualFill, bevel = 2.5.dp, border = 2.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = actualText,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            PixelStackText(
+                text = text,
+                color = actualText,
+                fontSize = fontSize,
+            )
+        }
+    }
+}
+
+/**
+ * Classic beveled toggle option row (ON green / OFF stone) for Settings & Graphics.
+ */
+@Composable
+fun PixelToggleRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    onLabel: String = "ON",
+    offLabel: String = "OFF",
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pixelBevelRecessed(fill = Color(0xFF9F9F9F), bevel = 1.5.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            color = Color(0xFF222222),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+        )
+        PixelBevelButton(
+            fill = if (checked) ClassicPixelColors.GreenActive else ClassicPixelColors.StoneBtn,
+            onClick = { onChange(!checked) },
+            modifier = Modifier.heightIn(min = 48.dp).width(78.dp),
+        ) {
+            PixelStackText(
+                text = if (checked) onLabel else offLabel,
+                color = if (checked) Color.White else Color(0xFFE0E0E0),
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+/**
+ * Classic Minecraft recessed-track slider with stone handle.
+ */
+@Composable
+fun PixelSliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    steps: Int = 0,
+    onChange: (Float) -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .pixelBevelRecessed(fill = Color(0xFF7B7B7B), bevel = 2.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        PixelStackText(
+            text = label,
+            color = Color.White,
+            fontSize = 11.sp,
+        )
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
+            colors = SliderDefaults.colors(
+                thumbColor = ClassicPixelColors.PanelFill,
+                activeTrackColor = ClassicPixelColors.GreenActive,
+                inactiveTrackColor = ClassicPixelColors.RecessedWell,
+                activeTickColor = Color.White,
+                inactiveTickColor = Color(0xFF555555),
+            ),
+            modifier = Modifier.fillMaxWidth().height(34.dp),
+        )
+    }
+}
+
+/**
+ * Classic beveled selection button/chip for Graphics presets, camera mode, languages, tabs.
+ */
+@Composable
+fun PixelOptionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectedColor: Color = ClassicPixelColors.GreenActive,
+    icon: ImageVector? = null,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pixelBevelRaised(
+                fill = if (selected) selectedColor else ClassicPixelColors.StoneBtn,
+                bevel = 2.dp,
+                border = 1.5.dp,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(5.dp))
+            }
+            PixelStackText(
+                text = label,
+                color = if (selected) Color.White else Color(0xFFE5E5E5),
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+/**
+ * Classic recessed dark-box text field matching Minecraft server/world inputs.
+ */
+@Composable
+fun PixelTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = label,
+            color = ClassicPixelColors.TextDark,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .pixelBevelRecessed(fill = Color(0xFF1F1F1F), bevel = 2.dp)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = singleLine,
+                    textStyle = TextStyle(
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    cursorBrush = SolidColor(ClassicPixelColors.GreenOrb),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (trailing != null) {
+                trailing()
+            }
+        }
+    }
+}
+
