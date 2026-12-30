@@ -141,16 +141,54 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             selectedHotbar = 0,
             isFlying = mode == GameMode.CREATIVE,
         )
-        engine.startNewWorld(meta)
-        _hudState.update { it.copy(screen = ScreenRoute.PLAYING, activeWorld = meta) }
-        saveCurrentWorld(showFeedback = false)
+        launchWorldWithPreloader(meta = meta, savedData = null, saveAfterLoad = true)
     }
 
     fun loadWorld(worldId: String) {
         viewModelScope.launch {
             val data = repository.loadWorld(worldId) ?: return@launch
-            engine.loadWorldData(data)
-            _hudState.update { it.copy(screen = ScreenRoute.PLAYING, activeWorld = data.summary) }
+            launchWorldWithPreloader(meta = data.summary, savedData = data, saveAfterLoad = false)
+        }
+    }
+
+    private fun launchWorldWithPreloader(
+        meta: WorldSummary,
+        savedData: com.example.minicraft.data.LoadedWorldData?,
+        saveAfterLoad: Boolean,
+    ) {
+        engine.audioEngine.playUiClick()
+        engine.screenRoute = ScreenRoute.LOADING
+        _hudState.update {
+            it.copy(
+                screen = ScreenRoute.LOADING,
+                activeWorld = meta,
+                isInventoryOpen = false,
+                isDiscoveryOpen = false,
+                loadingProgress = null,
+            )
+        }
+        viewModelScope.launch {
+            val maxMemChunks = if (engine.smartGraphics.profile.totalRamMb <= 3200L) 36 else 64
+            val bundle = WorldPreloader.preload(
+                meta = meta,
+                savedData = savedData,
+                renderRadius = engine.effectiveRenderDistance,
+                maxMemoryChunks = maxMemChunks,
+                onProgress = { prog ->
+                    _hudState.update { curr -> curr.copy(loadingProgress = prog) }
+                },
+            )
+            engine.applyPreloadedWorld(bundle)
+            _hudState.update {
+                it.copy(
+                    screen = ScreenRoute.PLAYING,
+                    activeWorld = meta,
+                    loadingProgress = null,
+                )
+            }
+            if (saveAfterLoad) {
+                saveCurrentWorld(showFeedback = false)
+            }
         }
     }
 
@@ -252,10 +290,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setInventoryOpen(open: Boolean, initialTab: Int = 0) {
         _requestedInventoryTab.value = initialTab
         engine.isInventoryOpen = open
+        if (open) engine.isDiscoveryOpen = false
         engine.mineHeld = false
         engine.moveForward = 0f; engine.moveRight = 0f
         engine.audioEngine.playUiClick()
-        _hudState.update { it.copy(isInventoryOpen = open) }
+        _hudState.update { it.copy(isInventoryOpen = open, isDiscoveryOpen = if (open) false else it.isDiscoveryOpen) }
+        if (open) engine.pushHudSnapshot(_hudState.value.fps)
+    }
+
+    fun setDiscoveryOpen(open: Boolean) {
+        engine.isDiscoveryOpen = open
+        if (open) engine.isInventoryOpen = false
+        engine.mineHeld = false
+        engine.moveForward = 0f; engine.moveRight = 0f
+        engine.audioEngine.playUiClick()
+        _hudState.update { it.copy(isDiscoveryOpen = open, isInventoryOpen = if (open) false else it.isInventoryOpen) }
         if (open) engine.pushHudSnapshot(_hudState.value.fps)
     }
 

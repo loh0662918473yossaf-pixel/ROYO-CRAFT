@@ -14,7 +14,8 @@ enum class Biome {
     SNOWY,
     ISLAND,
     SWAMP,
-    SAVANNA;
+    SAVANNA,
+    CHERRY_GROVE;
 
     fun localizedName(lang: AppLanguage): String = when (this) {
         PLAINS -> Strings.biomePlains(lang)
@@ -28,5 +29,6 @@ enum class Biome {
         ISLAND -> Strings.biomeIsland(lang)
         SWAMP -> Strings.biomeSwamp(lang)
         SAVANNA -> Strings.biomeSavanna(lang)
+        CHERRY_GROVE -> Strings.biomeCherryGrove(lang)
     }
 }

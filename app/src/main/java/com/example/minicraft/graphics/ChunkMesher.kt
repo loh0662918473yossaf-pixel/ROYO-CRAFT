@@ -85,42 +85,47 @@ object ChunkMesher {
 
                     val target = when {
                         b == BlockType.WATER -> water
-                        b == BlockType.GLASS || b == BlockType.ICE -> glass
+                        b == BlockType.GLASS || b == BlockType.ICE || b == BlockType.PORTAL_BLOCK -> glass
                         else -> opaque
                     }
                     val matCode = b.materialClass.code
-                    val emissive = if (b.emitsLight) 0.92f else 0f
+                    val emissive = when {
+                        b == BlockType.PORTAL_BLOCK -> 0.99f
+                        b.emitsLight -> 0.92f
+                        else -> 0f
+                    }
+                    val jitter = if (b.isLiquid || b.emitsLight || b == BlockType.GLASS) 1.0f else blockShadeJitter(wx, y, wz)
 
                     // +Y Top
                     if (shouldRenderFace(b, world.getBlock(wx, y + 1, wz))) {
                         val uv = TextureAtlas.uvBounds(b.topTile)
                         val yTop = if (b.isLiquid) y + 0.88f else y + 1f
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.TOP, yTop, uv, 1.0f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.TOP, yTop, uv, 1.0f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                     // -Y Bottom
                     if (shouldRenderFace(b, world.getBlock(wx, y - 1, wz))) {
                         val uv = TextureAtlas.uvBounds(b.bottomTile)
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.BOTTOM, y.toFloat(), uv, 0.54f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.BOTTOM, y.toFloat(), uv, 0.54f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                     // +X East
                     if (shouldRenderFace(b, world.getBlock(wx + 1, y, wz))) {
                         val uv = TextureAtlas.uvBounds(b.sideTile)
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.EAST, 0f, uv, 0.84f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.EAST, 0f, uv, 0.84f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                     // -X West
                     if (shouldRenderFace(b, world.getBlock(wx - 1, y, wz))) {
                         val uv = TextureAtlas.uvBounds(b.sideTile)
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.WEST, 0f, uv, 0.72f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.WEST, 0f, uv, 0.72f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                     // +Z South
                     if (shouldRenderFace(b, world.getBlock(wx, y, wz + 1))) {
                         val uv = TextureAtlas.uvBounds(b.sideTile)
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.SOUTH, 0f, uv, 0.88f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.SOUTH, 0f, uv, 0.88f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                     // -Z North
                     if (shouldRenderFace(b, world.getBlock(wx, y, wz - 1))) {
                         val uv = TextureAtlas.uvBounds(b.sideTile)
-                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.NORTH, 0f, uv, 0.76f * skyExposure, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
+                        emitFace(target, wx.toFloat(), y.toFloat(), wz.toFloat(), Face.NORTH, 0f, uv, 0.76f * skyExposure * jitter, matCode, emissive, world, wx, y, wz, enableAo && !b.isLiquid)
                     }
                 }
             }
@@ -157,6 +162,17 @@ object ChunkMesher {
             depthBelowRoof <= 5 -> 0.45f
             else -> 0.28f
         }
+    }
+
+    /**
+     * Subtle deterministic per-block brightness variation (0.94..1.05) to give cliffs,
+     * forests, and plains organic depth without adding extra vertices or draw calls.
+     */
+    private fun blockShadeJitter(wx: Int, wy: Int, wz: Int): Float {
+        var h = wx * 374761393 + wy * 668265263 + wz * 2147483647
+        h = (h xor (h shr 13)) * 1274126177
+        val unit = ((h xor (h shr 16)) and 0xFF) / 255f
+        return 0.94f + unit * 0.11f
     }
 
     private fun shouldRenderFace(self: BlockType, neighbor: BlockType): Boolean {

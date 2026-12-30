@@ -187,7 +187,13 @@ object ShaderProgramEs30 {
         }
 
         void main() {
-            vec4 tex = texture(uTex, vUv);
+            vec2 sampleUv = vUv;
+            // Subtle animated vortex ripple inside glowing Portal Core blocks (emissive >= 0.96)
+            if (vEmissive > 0.96) {
+                sampleUv.x += sin(uTime * 3.8 + vWorldPos.y * 2.4) * 0.0022;
+                sampleUv.y += cos(uTime * 3.2 + vWorldPos.x * 2.4 + vWorldPos.z * 2.4) * 0.0022;
+            }
+            vec4 tex = texture(uTex, sampleUv);
             if (tex.a < 0.16) discard;
 
             vec3 N = normalize(vNormal);
@@ -230,24 +236,47 @@ object ShaderProgramEs30 {
                 albedo = mix(albedo, uHorizonColor * 1.28, fresnelG * 0.55);
                 outAlpha = clamp(tex.a + fresnelG * 0.34, 0.22, 0.92);
             } else if (uPassMode > 1.5) {
-                // MULTI-WAVE WATER (animated ripples, caustics, foam wave crests)
-                roughness = 0.10 + (1.0 - min(uWaterQuality / 3.0, 1.0)) * 0.18;
-                float rippleX = cos(vWorldPos.x * 2.2 + uTime * 2.5) * 0.06;
-                float rippleZ = sin(vWorldPos.z * 2.4 - uTime * 2.1) * 0.06;
-                N = normalize(N + vec3(rippleX, 0.0, rippleZ) * max(uWaterQuality, 0.4) * 0.55);
+                // MULTI-WAVE REFLECTIVE WATER (sunset sky mirror, sun shimmer path, caustics, foam)
+                roughness = 0.08 + (1.0 - min(uWaterQuality / 3.0, 1.0)) * 0.16;
+                float rippleX = cos(vWorldPos.x * 2.3 + uTime * 2.5) * 0.068;
+                float rippleZ = sin(vWorldPos.z * 2.5 - uTime * 2.1) * 0.068;
+                N = normalize(N + vec3(rippleX, 0.0, rippleZ) * max(uWaterQuality, 0.4) * 0.58);
                 H = normalize(V + L);
-                float fresnelW = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+                float fresnelW = pow(1.0 - max(dot(N, V), 0.0), 3.1);
                 float caust = sin(vWorldPos.x * 3.1 + uTime * 2.4) * cos(vWorldPos.z * 3.0 - uTime * 2.0);
-                vec3 deepTint = vec3(0.03, 0.21, 0.44);
-                vec3 shallowTint = vec3(0.14, 0.68, 0.88);
-                albedo = mix(albedo, mix(deepTint, shallowTint, clamp(0.55 + vWaveHeight * 5.2, 0.0, 1.0)), 0.42);
+                vec3 reflDir = reflect(-V, N);
+                float reflSkyT = clamp(reflDir.y * 1.4, 0.0, 1.0);
+                vec3 reflSky = mix(uHorizonColor * 1.18, uFogColor * 0.88, reflSkyT);
+                // Crisp shimmering golden sun path across rippling water
+                float sunGlint = pow(max(dot(reflDir, L), 0.0), 42.0) * 1.55;
+                float sunBroad = pow(max(dot(reflDir, L), 0.0), 7.5) * 0.45;
+                vec3 deepTint = vec3(0.03, 0.18, 0.38);
+                vec3 shallowTint = vec3(0.14, 0.62, 0.84);
+                albedo = mix(albedo, mix(deepTint, shallowTint, clamp(0.52 + vWaveHeight * 5.2, 0.0, 1.0)), 0.36);
                 if (uWaterQuality > 1.0) {
-                    albedo += vec3(0.10, 0.28, 0.36) * max(caust, 0.0) * 0.56;
+                    albedo += vec3(0.10, 0.28, 0.36) * max(caust, 0.0) * 0.54;
                     float foam = smoothstep(0.044, 0.078, vWaveHeight);
-                    albedo = mix(albedo, vec3(0.94, 0.98, 1.0), foam * 0.54);
+                    albedo = mix(albedo, vec3(0.95, 0.98, 1.0), foam * 0.52);
                 }
-                albedo = mix(albedo, uHorizonColor * 1.28, fresnelW * (0.34 + 0.16 * uWaterQuality));
-                outAlpha = clamp(0.62 + fresnelW * 0.30, 0.56, 0.94);
+                albedo = mix(albedo, reflSky, clamp(fresnelW * (0.48 + 0.18 * uWaterQuality), 0.16, 0.82));
+                albedo += uSunColor * (sunGlint + sunBroad);
+                // Reflect nearby glowing world lights (Obsidian Portal magenta & torch amber) on ripples!
+                if (uLightingLevel > 0.5) {
+                    for (int ri = 0; ri < 4; ri++) {
+                        float rr = uWorldLightRadius[ri];
+                        if (rr > 0.1) {
+                            vec3 toRl = uWorldLightPos[ri] - vWorldPos;
+                            float rd = length(toRl);
+                            if (rd < rr * 1.45) {
+                                float ratt = clamp(1.0 - rd / (rr * 1.45), 0.0, 1.0);
+                                vec3 rDir = normalize(vec3(toRl.x, abs(toRl.y) + 0.3, toRl.z));
+                                float wSpec = pow(max(dot(reflDir, rDir), 0.0), 14.0);
+                                albedo += uWorldLightColor[ri] * (ratt * (0.28 + wSpec * 1.45));
+                            }
+                        }
+                    }
+                }
+                outAlpha = clamp(0.64 + fresnelW * 0.28, 0.56, 0.95);
             } else if (vMat > 4.5 && vMat < 5.5) {
                 // CRYSTAL / OBSIDIAN / DIAMOND
                 roughness = 0.18;
@@ -271,10 +300,10 @@ object ShaderProgramEs30 {
             vec3 spec = (NDF * G * F) / max(4.0 * ndotv * ndotl, 0.001);
             vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
 
-            // Hemisphere GI bounce ambient + baked AO * sky exposure
+            // Hemisphere GI bounce ambient (cool indigo-blue shadows vs warm sunlit sky) + baked AO * sky exposure
             float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-            vec3 groundBounce = vec3(0.20, 0.24, 0.23);
-            vec3 skyAmb = mix(groundBounce, uHorizonColor * 1.22, hemi) * uAmbient;
+            vec3 groundBounce = vec3(0.16, 0.21, 0.30);
+            vec3 skyAmb = mix(groundBounce, uHorizonColor * 1.26, hemi) * uAmbient;
             float aoShade = mix(0.22, 1.0, vLight);
             float sunFactor = shadow * (0.35 + 0.65 * vLight);
 
@@ -321,7 +350,8 @@ object ShaderProgramEs30 {
             vec3 litColor = ambientTerm + Lo + rimScatter;
 
             if (vEmissive > 0.15) {
-                litColor = mix(litColor, albedo * (1.28 + uBloomStrength * 0.52), vEmissive);
+                float boost = vEmissive > 0.96 ? (1.42 + uBloomStrength * 0.65) : (1.28 + uBloomStrength * 0.52);
+                litColor = mix(litColor, albedo * boost, vEmissive);
             }
 
             if (uUnderwater > 0.5) {
@@ -371,14 +401,14 @@ object ShaderProgramEs30 {
             col += mix(uHorizonColor, uSunColor, 0.45) * horizonGlow;
 
             float sunDot = max(dot(d, s), 0.0);
-            float halo = pow(sunDot, 9.0) * 0.46 * (0.35 + 0.65 * uDayFactor);
-            float disc = smoothstep(0.992, 0.997, sunDot) * (0.55 + 0.45 * uDayFactor);
+            float halo = pow(sunDot, 7.0) * 0.54 * (0.40 + 0.60 * uDayFactor);
+            float disc = smoothstep(0.990, 0.9965, sunDot) * (0.60 + 0.40 * uDayFactor);
 
             vec3 perp = normalize(d - s * dot(d, s) + vec3(0.0001));
             float rayAngle = atan(perp.y, perp.x);
-            float rayPat = 0.5 + 0.5 * sin(rayAngle * 7.0 + uTime * 0.25) * cos(rayAngle * 13.0 - uTime * 0.18);
-            float godRays = pow(sunDot, 3.0) * rayPat * 0.26 * uDayFactor;
-            col += uSunColor * (halo + godRays + disc * 1.10);
+            float rayPat = 0.5 + 0.5 * sin(rayAngle * 8.0 + uTime * 0.22) * cos(rayAngle * 14.0 - uTime * 0.16);
+            float godRays = pow(sunDot, 2.6) * rayPat * 0.34 * max(uDayFactor, 0.25);
+            col += uSunColor * (halo + godRays + disc * 1.25);
 
             float moonDot = max(dot(d, -s), 0.0);
             float moonHalo = pow(moonDot, 20.0) * 0.28 * (1.0 - uDayFactor);
@@ -496,10 +526,10 @@ object ShaderProgramEs30 {
                 for (int i = 0; i < 4; i++) {
                     vec3 s1 = texture(uSceneTex, vUv + dirs[i] * uTexelSize * r1).rgb;
                     vec3 s2 = texture(uSceneTex, vUv + dirs[i] * uTexelSize * r2).rgb;
-                    bloom += max(s1 - vec3(0.66), vec3(0.0));
-                    bloom += max(s2 - vec3(0.72), vec3(0.0)) * 0.65;
+                    bloom += max(s1 - vec3(0.58), vec3(0.0));
+                    bloom += max(s2 - vec3(0.66), vec3(0.0)) * 0.72;
                 }
-                col += (bloom * 0.125) * uBloomStrength * 0.85;
+                col += (bloom * 0.125) * uBloomStrength * 0.96;
             }
 
             // Screen-space radial volumetric God Rays toward the sun

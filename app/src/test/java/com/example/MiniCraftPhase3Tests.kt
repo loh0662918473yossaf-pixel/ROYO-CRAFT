@@ -66,16 +66,16 @@ class MiniCraftPhase3Tests {
 
     @Test
     fun textureAtlas_generates512AlbedoAndNormalMaps_withValidFloraUvs() {
-        assertEquals(512, TextureAtlas.ATLAS_PX)
-        assertEquals(32, TextureAtlas.TILE_PX)
+        assertEquals(1024, TextureAtlas.ATLAS_PX)
+        assertEquals(64, TextureAtlas.TILE_PX)
 
         val albedo = TextureAtlas.generateAtlasBitmap()
-        assertEquals(512, albedo.width)
-        assertEquals(512, albedo.height)
+        assertEquals(1024, albedo.width)
+        assertEquals(1024, albedo.height)
 
         val normals = TextureAtlas.generateNormalMap(albedo)
-        assertEquals(512, normals.width)
-        assertEquals(512, normals.height)
+        assertEquals(1024, normals.width)
+        assertEquals(1024, normals.height)
 
         // Ensure all blocks including new living world flora have valid padded UV bounds
         for (block in BlockType.entries) {

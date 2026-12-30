@@ -11,14 +11,14 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Generates a high-detail 512x512 (16x16 grid of 32x32 px tiles) procedural voxel albedo atlas
- * AND a paired 512x512 tangent-space Normal/Relief map derived via Sobel height gradients so
- * stone, brick, bark, wood planks, crystal ores, gold bevels, and sand ripples catch directional light.
+ * Generates a high-detail 1024x1024 (16x16 grid of 64x64 px tiles) procedural voxel albedo atlas
+ * AND a paired 1024x1024 tangent-space Normal/Relief map derived via Sobel height gradients so
+ * stone, brick, bark, wood planks, cherry blossoms, castle masonry, portals, and ores catch directional light.
  */
 object TextureAtlas {
     const val GRID = 16
-    const val TILE_PX = 32
-    const val ATLAS_PX = GRID * TILE_PX // 512
+    const val TILE_PX = 64
+    const val ATLAS_PX = GRID * TILE_PX // 1024
 
     fun uploadAtlasTexture(useSmoothing: Boolean = false): Int {
         val bmp = generateAtlasBitmap()
@@ -60,8 +60,21 @@ object TextureAtlas {
             val ox = (tileIdx % GRID) * TILE_PX
             val oy = (tileIdx / GRID) * TILE_PX
             for (ly in 0 until TILE_PX) {
+                val sy = (ly * 32) / TILE_PX
                 for (lx in 0 until TILE_PX) {
-                    bmp.setPixel(ox + lx, oy + ly, painter(lx, ly, rng.nextFloat()))
+                    val sx = (lx * 32) / TILE_PX
+                    val base = painter(sx, sy, rng.nextFloat())
+                    val a = Color.alpha(base)
+                    val out = if (a > 220) {
+                        val sub = (((lx xor ly) and 1) * 2 - 1) * 2.5f + (rng.nextFloat() - 0.5f) * 8f
+                        Color.argb(
+                            a,
+                            (Color.red(base) + sub).toInt().coerceIn(0, 255),
+                            (Color.green(base) + sub).toInt().coerceIn(0, 255),
+                            (Color.blue(base) + sub).toInt().coerceIn(0, 255),
+                        )
+                    } else base
+                    bmp.setPixel(ox + lx, oy + ly, out)
                 }
             }
         }
@@ -94,31 +107,38 @@ object TextureAtlas {
             }
         }
 
-        // 2: Dirt (organic soil clods + pebbles)
+        // 2: Dirt (organic soil clods, roots, mineral pebbles & micro-pores)
         drawTile(2) { x, y, r ->
             val clod = sin(x * 0.5 + y * 0.4) * cos(x * 0.3 - y * 0.6)
             val pebble = ((x * 19 + y * 37) % 53 == 0) || ((x * 13 + y * 29) % 71 == 0)
+            val tinyQuartz = ((x * 31 + y * 17) % 109 == 0)
+            val rootlet = (abs((x - y * 0.7f)) < 0.8f && y in 4..18 && r > 0.35f)
             val base = when {
-                pebble -> Color.rgb(102, 72, 48)
-                clod > 0.45 -> Color.rgb(154, 104, 62)
-                clod < -0.45 -> Color.rgb(112, 74, 42)
-                else -> Color.rgb(136, 90, 52)
+                tinyQuartz -> Color.rgb(168, 156, 138)
+                rootlet -> Color.rgb(92, 62, 36)
+                pebble -> Color.rgb(102, 74, 52)
+                clod > 0.45 -> Color.rgb(156, 106, 64)
+                clod < -0.45 -> Color.rgb(108, 70, 40)
+                else -> Color.rgb(134, 88, 50)
             }
-            shade(base, (r - 0.5f) * 24f)
+            shade(base, (r - 0.5f) * 26f)
         }
 
-        // 3: Stone (layered geological strata + micro-fissures)
+        // 3: Stone (layered geological strata, granite speckles & fine fractures)
         drawTile(3) { x, y, r ->
-            val strata = sin(y * 0.42 + sin(x * 0.25) * 1.4)
+            val strata = sin(y * 0.42 + sin(x * 0.25) * 1.4) + cos(x * 0.32 - y * 0.18) * 0.25
             val crack = ((y == 11 || y == 23) && ((x + y * 3) % 11 < 6)) ||
-                (x == 19 && y in 11..18)
+                (x == 19 && y in 11..18) ||
+                (x == 7 && y in 4..9 && (y + x) % 2 == 0)
+            val mica = r > 0.965f
             val base = when {
-                crack -> Color.rgb(88, 94, 102)
-                strata > 0.55 -> Color.rgb(144, 152, 160)
-                strata < -0.55 -> Color.rgb(108, 116, 126)
-                else -> Color.rgb(128, 136, 145)
+                crack -> Color.rgb(78, 84, 92)
+                mica -> Color.rgb(164, 172, 182)
+                strata > 0.55 -> Color.rgb(148, 156, 165)
+                strata < -0.55 -> Color.rgb(104, 112, 122)
+                else -> Color.rgb(126, 134, 144)
             }
-            shade(base, (r - 0.5f) * 20f)
+            shade(base, (r - 0.5f) * 22f)
         }
 
         // 4: Cobblestone (rounded beveled stone masonry with deep mortar)
@@ -170,14 +190,16 @@ object TextureAtlas {
             shade(base, (r - 0.5f) * 18f)
         }
 
-        // 7: Oak Wood Side (deep vertical bark fissures + moss hints)
+        // 7: Oak Wood Side (deep vertical bark fissures + subtle forest moss flecks)
         drawTile(7) { x, y, r ->
             val grain = sin(x * 1.15 + sin(y * 0.22) * 1.2)
-            val fissure = grain < -0.72
-            val hi = grain > 0.65
+            val fissure = grain < -0.70
+            val hi = grain > 0.62
+            val moss = y > 22 && grain > 0.35 && r > 0.72f
             val base = when {
-                fissure -> Color.rgb(72, 46, 26)
-                hi -> Color.rgb(142, 98, 60)
+                moss -> Color.rgb(74, 112, 58)
+                fissure -> Color.rgb(66, 42, 22)
+                hi -> Color.rgb(148, 102, 62)
                 else -> Color.rgb(118, 80, 46)
             }
             shade(base, (r - 0.5f) * 18f)
@@ -529,6 +551,119 @@ object TextureAtlas {
             }
         }
 
+        // 48..55: V7 Cherry Blossom Grove, Medieval Castle & Glowing Portal Tiles
+        // 48: Cherry Wood Side (deep espresso-plum bark with subtle pink lichen highlights)
+        drawTile(48) { x, y, r ->
+            val grain = sin(x * 1.1 + sin(y * 0.28) * 1.2)
+            val fissure = grain < -0.68
+            val hi = grain > 0.62
+            val knot = (x in 13..18 && y in 11..15) && (abs(x - 15.5f) + abs(y - 13f) < 3.5f)
+            val base = when {
+                knot -> Color.rgb(36, 18, 26)
+                fissure -> Color.rgb(38, 19, 28)
+                hi -> Color.rgb(88, 50, 62)
+                else -> Color.rgb(66, 34, 45)
+            }
+            shade(base, (r - 0.5f) * 14f)
+        }
+        // 49: Cherry Wood Top (dark plum bark rim + warm pale blush growth rings)
+        drawTile(49) { x, y, r ->
+            val d = maxOf(abs(x - 15.5f), abs(y - 15.5f))
+            val radial = sqrt(((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)).toDouble()).toFloat()
+            val ring = sin(radial * 1.45)
+            val base = when {
+                d > 13.5f -> Color.rgb(52, 24, 34)
+                d > 11.8f -> Color.rgb(104, 62, 74)
+                ring > 0.2 -> Color.rgb(228, 188, 182)
+                else -> Color.rgb(198, 152, 148)
+            }
+            shade(base, (r - 0.5f) * 12f)
+        }
+        // 50: Cherry Leaves (lush layered pink blossom clusters with crisp cutout gaps)
+        drawTile(50) { x, y, r ->
+            val cluster = sin(x * 0.78 + y * 0.42) * cos(y * 0.82 - x * 0.48)
+            val gap = cluster < -0.58 && ((x + y) % 3 == 0)
+            when {
+                gap -> Color.argb(0, 0, 0, 0)
+                cluster > 0.52 -> shade(Color.rgb(255, 224, 236), (r - 0.5f) * 14f)
+                cluster > 0.08 -> shade(Color.rgb(252, 178, 208), (r - 0.5f) * 18f)
+                cluster < -0.22 -> shade(Color.rgb(218, 108, 152), (r - 0.5f) * 18f)
+                else -> shade(Color.rgb(244, 148, 188), (r - 0.5f) * 18f)
+            }
+        }
+        // 51: Pink Petals (scattered cherry blossoms on green tufts, alpha cutout)
+        drawTile(51) { x, y, r ->
+            val p1 = (x - 8) * (x - 8) + (y - 24) * (y - 24)
+            val p2 = (x - 20) * (x - 20) + (y - 20) * (y - 20)
+            val p3 = (x - 14) * (x - 14) + (y - 27) * (y - 27)
+            val p4 = (x - 24) * (x - 24) + (y - 26) * (y - 26)
+            val stem = (y >= 26 && (x in 7..9 || x in 19..21 || x in 13..15))
+            when {
+                p1 < 10 || p2 < 12 || p3 < 8 || p4 < 9 -> shade(Color.rgb(255, 198, 224), (r - 0.5f) * 20f)
+                p1 < 16 || p2 < 18 -> Color.rgb(244, 128, 178)
+                stem -> Color.rgb(72, 158, 64)
+                else -> Color.argb(0, 0, 0, 0)
+            }
+        }
+        // 52: Portal Obsidian Frame (dark volcanic glass with bright violet energy cracks)
+        drawTile(52) { x, y, r ->
+            val vein = sin(x * 0.55 + sin(y * 0.4) * 1.4) + cos(y * 0.6)
+            when {
+                vein > 1.25 -> Color.rgb(218, 92, 255)
+                vein > 0.7 -> Color.rgb(122, 46, 178)
+                else -> shade(Color.rgb(28, 16, 44), (r - 0.5f) * 14f)
+            }
+        }
+        // 53: Portal Core (swirling glowing magenta-violet energy vortex)
+        drawTile(53) { x, y, r ->
+            val dx = x - 15.5f; val dy = y - 15.5f
+            val dist = sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+            val swirl = sin(dist * 0.75 + kotlin.math.atan2(dy.toDouble(), dx.toDouble()).toFloat() * 3.0f)
+            val wave = sin(x * 0.45 + y * 0.35) * cos(x * 0.32 - y * 0.48)
+            val lum = swirl * 0.55f + wave * 0.45f
+            when {
+                lum > 0.45f -> Color.argb(228, 252, 176, 255)
+                lum > 0.0f -> Color.argb(214, 214, 68, 255)
+                lum > -0.45f -> Color.argb(202, 156, 32, 232)
+                else -> Color.argb(190, 96, 18, 168 + (r * 24).toInt())
+            }
+        }
+        // 54: Castle Stone (carved medieval ashlar masonry with warm limestone tint)
+        drawTile(54) { x, y, r ->
+            val row = y / 8
+            val off = if (row % 2 == 0) 0 else 8
+            val lx = (x + off) % 16
+            val ly = y % 8
+            val mortar = lx == 0 || ly == 0
+            val bevelHi = lx == 1 || ly == 1
+            val bevelLo = lx == 15 || ly == 7
+            val blockVar = (row * 13 + ((x + off) / 16) * 7) % 4
+            val base = when {
+                mortar -> Color.rgb(66, 70, 76)
+                blockVar == 0 -> Color.rgb(156, 160, 164)
+                blockVar == 1 -> Color.rgb(142, 146, 150)
+                blockVar == 2 -> Color.rgb(168, 168, 164)
+                else -> Color.rgb(132, 138, 144)
+            }
+            val delta = (if (bevelHi && !mortar) 14f else if (bevelLo && !mortar) -14f else 0f) + (r - 0.5f) * 14f
+            shade(base, delta)
+        }
+        // 55: Castle Roof (dark slate medieval shingles with cool blue-gray sheen)
+        drawTile(55) { x, y, r ->
+            val row = y / 6
+            val off = if (row % 2 == 0) 0 else 4
+            val lx = (x + off) % 8
+            val ly = y % 6
+            val edge = ly == 0 || (lx == 0 && ly > 1)
+            val hi = ly == 1
+            val base = when {
+                edge -> Color.rgb(34, 42, 54)
+                (row + ((x + off) / 8)) % 3 == 0 -> Color.rgb(74, 88, 108)
+                else -> Color.rgb(58, 70, 88)
+            }
+            shade(base, (if (hi) 16f else 0f) + (r - 0.5f) * 12f)
+        }
+
         return bmp
     }
 
@@ -549,7 +684,7 @@ object TextureAtlas {
                 else (Color.red(c) * 0.299f + Color.green(c) * 0.587f + Color.blue(c) * 0.114f) / 255f
             }
         }
-        val strength = 2.6f
+        val strength = 3.0f
         for (y in 0 until h) {
             val ty = (y / TILE_PX) * TILE_PX
             val y0 = (ty + ((y - ty - 1 + TILE_PX) % TILE_PX)).coerceIn(0, h - 1)
@@ -587,7 +722,7 @@ object TextureAtlas {
         val col = tileIdx % GRID
         val row = tileIdx / GRID
         val step = 1f / GRID
-        val pad = 0.0014f // tuned for 32px tiles inside 512px atlas
+        val pad = 0.0008f // tuned for 64px tiles inside 1024px atlas
         val u0 = col * step + pad
         val v0 = row * step + pad
         val u1 = (col + 1) * step - pad

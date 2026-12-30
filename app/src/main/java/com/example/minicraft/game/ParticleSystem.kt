@@ -24,7 +24,7 @@ class ParticleSystem(val maxParticles: Int = 380) {
     val life = FloatArray(maxParticles)
     val maxLife = FloatArray(maxParticles)
     val isGravity = BooleanArray(maxParticles)
-    val kind = ByteArray(maxParticles) // 0=normal, 1=leaf, 2=firefly/butterfly, 3=windstreak, 4=spore
+    val kind = ByteArray(maxParticles) // 0=normal, 1=leaf, 2=firefly/butterfly, 3=windstreak, 4=spore, 5=cherry petal
 
     private var cursor = 0
     private var swayClock = 0f
@@ -128,6 +128,27 @@ class ParticleSystem(val maxParticles: Int = 380) {
         life[idx] = maxLife[idx]
         isGravity[idx] = false
         kind[idx] = 1
+    }
+
+    fun spawnCherryPetal(px: Float, py: Float, pz: Float) {
+        val idx = allocate()
+        active[idx] = true
+        x[idx] = px + (rng.nextFloat() - 0.5f) * 18f
+        y[idx] = py + 3.0f + rng.nextFloat() * 6.5f
+        z[idx] = pz + (rng.nextFloat() - 0.5f) * 18f
+        vx[idx] = 0.65f + rng.nextFloat() * 0.55f
+        vy[idx] = -0.58f - rng.nextFloat() * 0.35f
+        vz[idx] = (rng.nextFloat() - 0.5f) * 0.5f
+        when (rng.nextInt(3)) {
+            0 -> { r[idx] = 1.0f; g[idx] = 0.72f; b[idx] = 0.84f }
+            1 -> { r[idx] = 0.98f; g[idx] = 0.58f; b[idx] = 0.76f }
+            else -> { r[idx] = 1.0f; g[idx] = 0.86f; b[idx] = 0.92f }
+        }
+        size[idx] = 0.105f
+        maxLife[idx] = 5.0f
+        life[idx] = maxLife[idx]
+        isGravity[idx] = false
+        kind[idx] = 5
     }
 
     fun spawnFireflyOrButterfly(px: Float, py: Float, pz: Float, isNight: Boolean) {
@@ -248,11 +269,12 @@ class ParticleSystem(val maxParticles: Int = 380) {
             }
             if (isGravity[i]) vy[i] -= 13.5f * dt
             when (kind[i].toInt()) {
-                1 -> {
-                    // Gently spiraling falling leaf
-                    x[i] += (vx[i] + sin(swayClock * 2.2f + i) * 0.55f) * dt
+                1, 5 -> {
+                    // Gently spiraling falling leaf or cherry blossom petal
+                    val amp = if (kind[i].toInt() == 5) 0.82f else 0.55f
+                    x[i] += (vx[i] + sin(swayClock * 2.1f + i) * amp) * dt
                     y[i] += vy[i] * dt
-                    z[i] += (vz[i] + sin(swayClock * 1.7f + i * 0.5f) * 0.35f) * dt
+                    z[i] += (vz[i] + sin(swayClock * 1.6f + i * 0.5f) * 0.45f) * dt
                 }
                 2 -> {
                     // Fluttering butterfly / bobbing firefly

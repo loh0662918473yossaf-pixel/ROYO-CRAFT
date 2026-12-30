@@ -92,7 +92,7 @@ fun TitleScreen(
                 shape = RoundedCornerShape(20.dp),
             ) {
                 Text(
-                    "v4.0.0",
+                    "v7.0.0",
                     style = MaterialTheme.typography.labelSmall,
                     color = EmeraldPrimary,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

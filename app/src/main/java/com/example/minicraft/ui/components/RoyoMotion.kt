@@ -357,7 +357,7 @@ fun RoyoEmblemLogo(
         Spacer(Modifier.width(10.dp))
         Column {
             Text(
-                text = "ROYO CRAFT ™",
+                text = "ROYO CRAFT",
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 36.sp,
                     shadow = Shadow(

@@ -244,7 +244,7 @@ class MiniCraftRenderer(
         val sdx = sunDirX / sunLen; val sdy = sunDirY / sunLen; val sdz = sunDirZ / sunLen
 
         val dayFactor = ((sunHeight + 0.18f) / 0.65f).coerceIn(0f, 1f)
-        val sunsetFactor = (1f - abs(sunHeight) * 4.5f).coerceIn(0f, 1f)
+        val sunsetFactor = (1f - abs(sunHeight - 0.08f) * 3.8f).coerceIn(0f, 1f)
         val rainDim = when (engine.weather) {
             WeatherType.CLEAR -> 1f
             WeatherType.STORM -> 0.56f
@@ -252,23 +252,23 @@ class MiniCraftRenderer(
         }
         val lightning = engine.lightningFlash
 
-        val zenithR = (lerp(0.02f, 0.18f, dayFactor) + sunsetFactor * 0.22f) * rainDim + lightning * 0.55f
-        val zenithG = (lerp(0.04f, 0.44f, dayFactor) + sunsetFactor * 0.08f) * rainDim + lightning * 0.55f
-        val zenithB = (lerp(0.12f, 0.88f, dayFactor) - sunsetFactor * 0.14f) * rainDim + lightning * 0.65f
+        val zenithR = (lerp(0.02f, 0.14f, dayFactor) + sunsetFactor * 0.28f) * rainDim + lightning * 0.55f
+        val zenithG = (lerp(0.04f, 0.48f, dayFactor) + sunsetFactor * 0.06f) * rainDim + lightning * 0.55f
+        val zenithB = (lerp(0.14f, 0.94f, dayFactor) - sunsetFactor * 0.16f) * rainDim + lightning * 0.65f
 
-        val horizonR = (lerp(0.06f, 0.56f, dayFactor) + sunsetFactor * 0.44f) * rainDim + lightning * 0.55f
-        val horizonG = (lerp(0.09f, 0.78f, dayFactor) + sunsetFactor * 0.14f) * rainDim + lightning * 0.55f
-        val horizonB = (lerp(0.19f, 0.98f, dayFactor) - sunsetFactor * 0.26f) * rainDim + lightning * 0.65f
+        val horizonR = (lerp(0.08f, 0.58f, dayFactor) + sunsetFactor * 0.48f) * rainDim + lightning * 0.55f
+        val horizonG = (lerp(0.10f, 0.82f, dayFactor) + sunsetFactor * 0.18f) * rainDim + lightning * 0.55f
+        val horizonB = (lerp(0.22f, 1.0f, dayFactor) - sunsetFactor * 0.34f) * rainDim + lightning * 0.65f
 
         val isUnderwater = engine.player.isEyeUnderwater && screen == ScreenRoute.PLAYING
         val bgR = if (isUnderwater) 0.04f else horizonR.coerceIn(0f, 1f)
         val bgG = if (isUnderwater) 0.24f else horizonG.coerceIn(0f, 1f)
         val bgB = if (isUnderwater) 0.42f else horizonB.coerceIn(0f, 1f)
 
-        val sunR = (lerp(0.32f, 1.0f, dayFactor) + sunsetFactor * 0.22f) * rainDim + lightning * 0.5f
-        val sunG = (lerp(0.38f, 0.96f, dayFactor) - sunsetFactor * 0.06f) * rainDim + lightning * 0.5f
-        val sunB = (lerp(0.62f, 0.86f, dayFactor) - sunsetFactor * 0.28f) * rainDim + lightning * 0.6f
-        val ambient = lerp(0.42f, 0.92f, dayFactor)
+        val sunR = (lerp(0.32f, 1.0f, dayFactor) + sunsetFactor * 0.26f) * rainDim + lightning * 0.5f
+        val sunG = (lerp(0.38f, 0.96f, dayFactor) - sunsetFactor * 0.04f) * rainDim + lightning * 0.5f
+        val sunB = (lerp(0.68f, 0.86f, dayFactor) - sunsetFactor * 0.32f) * rainDim + lightning * 0.6f
+        val ambient = lerp(0.42f, 0.94f, dayFactor)
 
         // Setup camera (including V4 optional cinematic world-entry flyover)
         val camX: Float; val camY: Float; val camZ: Float
@@ -779,20 +779,26 @@ class MiniCraftRenderer(
         }
 
         if (enableClouds) {
-            val cloudAlpha = lerp(0.28f, 0.72f, dayFactor)
-            val drift = (animTime * 1.35f) % 140f
-            for (i in 0 until 14) {
-                val cx = camX + (((i * 29 + drift) % 140f) - 70f)
-                val cz = camZ + (((i * 43) % 120f) - 60f)
-                val cy = 54f + (i % 3) * 2.6f
-                val cw = 11f + (i % 4) * 3.5f
-                val cd = 6.5f + (i % 3) * 2.5f
+            val cloudAlpha = lerp(0.32f, 0.84f, dayFactor)
+            val drift = (animTime * 1.2f) % 140f
+            for (i in 0 until 18) {
+                val cx = camX + (((i * 23 + drift) % 140f) - 70f)
+                val cz = camZ + (((i * 41) % 124f) - 62f)
+                val cy = 53f + (i % 3) * 2.8f
+                val cw = 12f + (i % 4) * 3.8f
+                val cd = 7.0f + (i % 3) * 2.8f
+                // Warm sunlit top puff + cooler shadowed underside for volumetric look
                 VoxelModels.drawBox(
-                    solidShader, vpMatrix, cx, cy, cz, cw, 2.0f, cd,
-                    lr.coerceIn(0.45f, 1f), lg.coerceIn(0.48f, 1f), lb.coerceIn(0.55f, 1f), cloudAlpha,
+                    solidShader, vpMatrix, cx, cy, cz, cw, 2.2f, cd,
+                    lr.coerceIn(0.50f, 1f), lg.coerceIn(0.50f, 1f), lb.coerceIn(0.52f, 1f), cloudAlpha,
                     ambientMul = 1f,
                 )
-                draws++
+                VoxelModels.drawBox(
+                    solidShader, vpMatrix, cx + 0.8f, cy - 1.15f, cz + 0.6f, cw * 0.82f, 0.9f, cd * 0.82f,
+                    (lr * 0.72f).coerceIn(0.28f, 0.9f), (lg * 0.70f).coerceIn(0.30f, 0.88f), (lb * 0.78f).coerceIn(0.36f, 0.92f), cloudAlpha * 0.78f,
+                    ambientMul = 1f,
+                )
+                draws += 2
             }
         }
 

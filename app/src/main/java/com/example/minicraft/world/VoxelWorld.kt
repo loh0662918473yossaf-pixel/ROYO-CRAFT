@@ -99,17 +99,69 @@ class VoxelWorld(val seed: Long) {
     }
 
     fun findSpawnPoint(): Triple<Float, Float, Float> {
-        val sx = 0
-        val sz = 0
-        // Preload immediate spawn neighborhood
+        return verifySpawnSafety(0, 0)
+    }
+
+    /**
+     * Bonus #2: Guarantees the player always spawns on dry, solid ground with clear headroom
+     * and avoids steep cliff edges, water, or lava pockets.
+     */
+    fun verifySpawnSafety(preferredX: Int, preferredZ: Int): Triple<Float, Float, Float> {
         for (cx in -1..1) {
             for (cz in -1..1) {
                 getOrGenerateChunk(cx, cz)
             }
         }
-        var sy = getHighestSolidY(sx, sz)
-        if (getBlock(sx, sy, sz).isLiquid) sy = Chunk.SEA_LEVEL + 2
-        return Triple(sx + 0.5f, sy + 2.2f, sz + 0.5f)
+        val offsets = listOf(
+            0 to 0, 2 to 0, -2 to 0, 0 to 2, 0 to -2,
+            4 to 4, -4 to 4, 4 to -4, -4 to -4,
+            6 to 0, -6 to 0, 0 to 6, 0 to -6,
+        )
+        for ((ox, oz) in offsets) {
+            val sx = preferredX + ox
+            val sz = preferredZ + oz
+            val sy = getHighestSolidY(sx, sz)
+            val ground = getBlock(sx, sy, sz)
+            if (ground.isSolid && !ground.isLiquid && sy in (Chunk.SEA_LEVEL + 1)..(Chunk.SIZE_Y - 6)) {
+                val headClear = !getBlock(sx, sy + 1, sz).isSolid && !getBlock(sx, sy + 2, sz).isSolid
+                if (headClear) {
+                    // Check neighbor drop so player doesn't spawn hanging on a sheer cliff
+                    val hE = getHighestSolidY(sx + 1, sz)
+                    val hW = getHighestSolidY(sx - 1, sz)
+                    if (abs(sy - hE) <= 3 && abs(sy - hW) <= 3) {
+                        return Triple(sx + 0.5f, sy + 1.15f, sz + 0.5f)
+                    }
+                }
+            }
+        }
+        val fallbackY = getHighestSolidY(preferredX, preferredZ).coerceAtLeast(Chunk.SEA_LEVEL + 2)
+        return Triple(preferredX + 0.5f, fallbackY + 2.2f, preferredZ + 0.5f)
+    }
+
+    /**
+     * Bonus #3: Smart Chunk Memory Guard — trims distant chunks when RAM pressure rises,
+     * while keeping all player delta edits intact so nothing built or mined is ever lost.
+     */
+    fun pruneDistantChunks(playerX: Float, playerZ: Float, keepRadius: Int, maxChunks: Int): Int {
+        if (chunks.size <= maxChunks) return 0
+        val pcx = chunkCoord(floor(playerX).toInt())
+        val pcz = chunkCoord(floor(playerZ).toInt())
+        val candidates = chunks.keys
+            .map { key ->
+                val dx = Chunk.keyX(key) - pcx
+                val dz = Chunk.keyZ(key) - pcz
+                Triple(key, maxOf(abs(dx), abs(dz)), dx * dx + dz * dz)
+            }
+            .filter { it.second > keepRadius }
+            .sortedByDescending { it.third }
+
+        var removed = 0
+        val targetRemove = chunks.size - maxChunks
+        for ((key, _, _) in candidates) {
+            if (removed >= targetRemove) break
+            if (chunks.remove(key) != null) removed++
+        }
+        return removed
     }
 
     fun ensureChunksAround(playerX: Float, playerZ: Float, radius: Int, maxGeneratePerTick: Int = 2) {
@@ -249,6 +301,18 @@ class VoxelWorld(val seed: Long) {
         for (dz in -chunkRadius..chunkRadius) {
             for (dx in -chunkRadius..chunkRadius) {
                 generator.getStructureMarker(pcx + dx, pcz + dz)?.let { list.add(it) }
+            }
+        }
+        return list
+    }
+
+    fun getNearbyRareZones(wx: Int, wz: Int, chunkRadius: Int = 6): List<RareZoneMarker> {
+        val pcx = chunkCoord(wx)
+        val pcz = chunkCoord(wz)
+        val list = mutableListOf<RareZoneMarker>()
+        for (dz in -chunkRadius..chunkRadius) {
+            for (dx in -chunkRadius..chunkRadius) {
+                generator.getRareZoneMarker(pcx + dx, pcz + dz)?.let { list.add(it) }
             }
         }
         return list

@@ -16,9 +16,9 @@ enum class MaterialClass(val code: Float) {
 }
 
 /**
- * Texture Atlas grid is 16x16 tiles (512x512 px total, 32x32 px per tile).
+ * Texture Atlas grid is 16x16 tiles (1024x1024 px total, 64x64 px per tile).
  * Tiles 0..25, crack overlays 32..37, Phase 2 tiles 26..31 & 38..41,
- * Phase 3 living-world botanical tiles 42..47.
+ * Phase 3 living-world botanical tiles 42..47, V7 biome/castle/portal tiles 48..55.
  */
 enum class BlockType(
     val id: Byte,
@@ -81,6 +81,14 @@ enum class BlockType(
     SHRUB(35, "شجيرة صحراوية", "Dry Shrub", 0.12f, ToolKind.NONE, 0, false, true, false, false, SoundGroup.GRASS, 45, 45, 45, 0xFF8C7346, MaterialClass.FOLIAGE, isCrossPlant = true),
     MUSHROOM(36, "فطر الكهف", "Glow Mushroom", 0.10f, ToolKind.NONE, 0, false, true, false, true, SoundGroup.GRASS, 46, 46, 46, 0xFF7CE8FF, MaterialClass.EMISSIVE, isCrossPlant = true),
     KELP(37, "أعشاب مائية", "Aquatic Kelp", 0.12f, ToolKind.NONE, 0, false, true, false, false, SoundGroup.WATER, 47, 47, 47, 0xFF1F9D6E, MaterialClass.FOLIAGE, isCrossPlant = true),
+
+    // V7 Cherry Blossom Grove, Medieval Castle & Glowing Portal
+    CHERRY_WOOD(38, "خشب الكرز", "Cherry Wood", 1.2f, ToolKind.AXE, 0, true, false, false, false, SoundGroup.WOOD, 49, 48, 49, 0xFF42222B, MaterialClass.WOOD),
+    CHERRY_LEAVES(39, "أوراق الكرز", "Cherry Leaves", 0.25f, ToolKind.AXE, 0, true, true, false, false, SoundGroup.GRASS, 50, 50, 50, 0xFFF48FB1, MaterialClass.FOLIAGE),
+    PINK_PETALS(40, "بتلات الكرز", "Pink Petals", 0.08f, ToolKind.NONE, 0, false, true, false, false, SoundGroup.GRASS, 51, 51, 51, 0xFFFFB2D0, MaterialClass.FOLIAGE, isCrossPlant = true),
+    PORTAL_BLOCK(41, "طاقة البوابة", "Portal Core", -1f, ToolKind.NONE, 99, false, true, false, true, SoundGroup.GLASS, 53, 53, 53, 0xFFC04DFF, MaterialClass.EMISSIVE),
+    CASTLE_STONE(42, "حجر القلعة", "Castle Stone", 2.2f, ToolKind.PICKAXE, 1, true, false, false, false, SoundGroup.STONE, 54, 54, 54, 0xFF8A929A, MaterialClass.MATTE),
+    CASTLE_ROOF(43, "سقف القلعة", "Slate Roof", 2.0f, ToolKind.PICKAXE, 1, true, false, false, false, SoundGroup.STONE, 55, 55, 55, 0xFF3E4A59, MaterialClass.MATTE),
     ;
 
     fun localizedName(lang: AppLanguage): String = if (lang == AppLanguage.AR) arName else enName
@@ -136,6 +144,12 @@ enum class ItemType(
     GOLD_BLOCK("مكعب ذهب", "Gold Block", BlockType.GOLD_BLOCK, colorHex = 0xFFFFD54F),
     MOSSY_STONE("حجر مطحلب", "Mossy Stone", BlockType.MOSSY_STONE, colorHex = 0xFF5A785A),
     BOSS_ALTAR("مذبح الزعيم", "Boss Altar", BlockType.BOSS_ALTAR, colorHex = 0xFFFF2E63),
+    CHERRY_WOOD("خشب الكرز", "Cherry Wood", BlockType.CHERRY_WOOD, colorHex = 0xFF42222B),
+    CHERRY_LEAVES("أوراق الكرز", "Cherry Leaves", BlockType.CHERRY_LEAVES, colorHex = 0xFFF48FB1),
+    PINK_PETALS("بتلات الكرز", "Pink Petals", BlockType.PINK_PETALS, colorHex = 0xFFFFB2D0),
+    PORTAL_BLOCK("طاقة البوابة", "Portal Core", BlockType.PORTAL_BLOCK, colorHex = 0xFFC04DFF),
+    CASTLE_STONE("حجر القلعة", "Castle Stone", BlockType.CASTLE_STONE, colorHex = 0xFF8A929A),
+    CASTLE_ROOF("سقف القلعة", "Slate Roof", BlockType.CASTLE_ROOF, colorHex = 0xFF3E4A59),
 
     // Tools & Weapons
     WOODEN_PICKAXE("معول خشبي", "Wooden Pickaxe", toolKind = ToolKind.PICKAXE, toolTier = 1, maxDurability = 60, maxStack = 1, attackDamage = 3f, miningSpeed = 2.2f, colorHex = 0xFFC89B62, shortBadge = "P1"),
@@ -200,7 +214,8 @@ enum class ItemType(
             BlockType.MUSHROOM -> APPLE
             BlockType.SHRUB -> STICK
             BlockType.KELP -> null
-            BlockType.LEAVES -> null
+            BlockType.LEAVES, BlockType.CHERRY_LEAVES -> null
+            BlockType.PORTAL_BLOCK -> null
             else -> entries.firstOrNull { it.blockType == block }
         }
     }

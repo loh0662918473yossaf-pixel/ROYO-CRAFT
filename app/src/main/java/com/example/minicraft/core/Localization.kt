@@ -163,6 +163,7 @@ object Strings {
     fun biomeIsland(l: AppLanguage) = LocalizedText("جزيرة", "Island").get(l)
     fun biomeSwamp(l: AppLanguage) = LocalizedText("مستنقع", "Swamp").get(l)
     fun biomeSavanna(l: AppLanguage) = LocalizedText("سافانا", "Savanna").get(l)
+    fun biomeCherryGrove(l: AppLanguage) = LocalizedText("بستان الكرز", "Cherry Grove").get(l)
 
     // Weather
     fun weatherClear(l: AppLanguage) = LocalizedText("صحو", "Clear").get(l)
@@ -185,22 +186,22 @@ object Strings {
     ).get(l)
 
     // About
-    fun aboutTitle(l: AppLanguage) = LocalizedText("عن ROYO CRAFT ™", "About ROYO CRAFT ™").get(l)
+    fun aboutTitle(l: AppLanguage) = LocalizedText("عن ROYO CRAFT", "About ROYO CRAFT").get(l)
     fun aboutBody(l: AppLanguage) = LocalizedText(
-        "عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 2.0 / GLSL ES 1.00 أصلي (الإصدار 4.0.0 — الثورة البصرية الشاملة).\n\n" +
-            "أبرز ترقيات v4.0.0:\n" +
-            "• إضاءة متعددة المصادر (حتى 4 مصادر عالمية + ضوء المشعل المحمول)، إضاءة محيطية نصف كروية، تعرّض ديناميكي، وأشعة شمس حجمية (God Rays).\n" +
-            "• شخصيات وكائنات مفصلية ثلاثية الأبعاد بملامح وجه حقيقية (عيون بحدقة وبؤبؤ وجفون ترمش، حواجب، أنوف ومناقير، أفواه وأسنان، ذيول وأجنحة، وتنوع شكلي بين الأفراد) مع ظلال تلامس ناعمة.\n" +
-            "• واجهة Dark Fantasy Glassmorphism مع نظام حركة موحد (Motion Engine)، شعار ROYO CRAFT ™، بطاقات عوالم مصوّرة، وإعدادات مصنّفة جانبياً.\n" +
-            "• لقطة كاميرا سينمائية افتتاحية اختيارية عند دخول العالم مع زر تخطي فوري.\n" +
+        "ROYO CRAFT — عالم مفتوح ثلاثي الأبعاد للمغامرة والبناء والبقاء يعمل بمحرك OpenGL ES 3.0 الأصلي مع مسار احتياطي ES 2.0 (الإصدار 7.0.0 — تحديث البستان والقلعة والواجهات الكلاسيكية).\n\n" +
+            "أبرز ترقيات v7.0.0:\n" +
+            "• محرك OpenGL ES 3.0 أصلي بذاكرة VRAM VBO، خرائط ظلال ناعمة PCF 3×3، إضاءة GGX PBR، انعكاسات مياه لغروب الشمس والبوابات المضيئة، Bloom وأشعة شمس حجمية وFXAA وACES.\n" +
+            "• أطلس خامات إجرائي 1024×1024 (64×64 لكل مكعب) مع خريطة ارتفاعات Sobel Normal عالية التفصيل.\n" +
+            "• منطقة بستان الكرز الوردية بتساقط البتلات، قلعة حجرية ملكية متعددة الأبراج، وبوابة أوبسيديان مضيئة بجانب البحيرة.\n" +
+            "• واجهات حقيبة وإبداعي وكتاب وصفات وطاولة سحر كلاسيكية رمادية محفورة بحواف 3D وشخصية حية وتلميح سحر بنفسجي داكن.\n" +
             "• جميع أنظمة اللعب واللعب الجماعي المحلي والنسخ الاحتياطي SHA-256 والأنظمة المقفلة (السحابي والتحديثات) محفوظة بالكامل.",
-        "A full-scale 3D voxel sandbox game powered by a native OpenGL ES 2.0 / GLSL ES 1.00 engine (v4.0.0 — Total Visual Revolution).\n\n" +
-            "v4.0.0 Highlights:\n" +
-            "• Multi-source dynamic lighting (up to 4 placed world lights + held torch), hemisphere GI wrap, dynamic exposure, and sky-dome volumetric God Rays.\n" +
-            "• Articulated 3D voxel characters & creatures with detailed faces (sclera, irises, pupils, blinking eyelids, brows, noses/beaks, mouths/teeth, ears/horns/tails, individual variants) and contact shadows.\n" +
-            "• Dark Fantasy Glassmorphism UI with unified Motion Engine, ROYO CRAFT ™ emblem logo, visual biome world cards, and categorized side-rail settings.\n" +
-            "• Optional cinematic world-entry camera flyover with instant skip button.\n" +
-            "• All gameplay, offline LAN multiplayer, SHA-256 backups, and locked Cloud/Updates systems remain intact."
+        "ROYO CRAFT — A 3D open-world voxel survival & building sandbox powered by native OpenGL ES 3.0 with an ES 2.0 fallback path (v7.0.0 — Cherry Grove, Castle & Classic GUI Update).\n\n" +
+            "Highlights of v7.0.0:\n" +
+            "• Native OpenGL ES 3.0 engine with VRAM VBOs, 3×3 PCF shadows, GGX PBR shading, sunset & portal water reflections, Bloom, radial God Rays, FXAA and ACES.\n" +
+            "• Procedural 1024×1024 texture atlas (64×64 per tile) paired with crisp Sobel normal maps.\n" +
+            "• Pink Cherry Grove biome with falling petals, multi-tower medieval Castle citadel, and glowing Obsidian Portal shrine by the water.\n" +
+            "• Classic pixel-beveled gray Inventory, Creative Catalog, Recipe Book and Enchanting Table GUI with live player portrait and dark-purple tooltip.\n" +
+            "• All gameplay, offline LAN multiplayer, SHA-256 backups and locked Cloud/Updates panels remain intact.",
     ).get(l)
 
     fun worldIntroCinematic(l: AppLanguage) = LocalizedText("مقدمة سينمائية عند دخول العالم", "World Entry Cinematic Flyover").get(l)
@@ -228,4 +229,19 @@ object Strings {
     fun enchantNeedXp(l: AppLanguage) = LocalizedText("تحتاج مستوى خبرة أعلى", "Need more XP levels").get(l)
     fun questRewarded(l: AppLanguage) = LocalizedText("تم استلام مكافأة المهمة!", "Quest reward claimed!").get(l)
     fun farmingTilled(l: AppLanguage) = LocalizedText("تم حرث الأرض للزراعة", "Soil tilled for farming").get(l)
+
+    // v6.0.0 World Discovery, Exploration Map & Preloading
+    fun discoveryTitle(l: AppLanguage) = LocalizedText("دليل الاستكشاف والموارد", "Discovery & Map").get(l)
+    fun resourceGuideTab(l: AppLanguage) = LocalizedText("دليل الموارد", "Resource Guide").get(l)
+    fun explorationMapTab(l: AppLanguage) = LocalizedText("خريطة العالم", "Exploration Map").get(l)
+    fun discoveredLabel(l: AppLanguage) = LocalizedText("مُكتشف", "Discovered").get(l)
+    fun undiscoveredLabel(l: AppLanguage) = LocalizedText("غير مُكتشف", "Undiscovered").get(l)
+    fun filterAll(l: AppLanguage) = LocalizedText("الكل", "All").get(l)
+    fun loadingPreparing(l: AppLanguage) = LocalizedText("جارٍ تجهيز العالم...", "Preparing world...").get(l)
+    fun loadingEta(l: AppLanguage, seconds: Int) = LocalizedText("الوقت المتبقي التقريبي: ${seconds}ث", "Estimated time left: ${seconds}s").get(l)
+    fun loadingChunks(l: AppLanguage, done: Int, total: Int) = LocalizedText("المناطق المُحمّلة: $done / $total", "Chunks warmed: $done / $total").get(l)
+    fun noExactCoordsHint(l: AppLanguage) = LocalizedText(
+        "المناطق النادرة لا تكشف إحداثياتها الدقيقة — استكشف البيوم والعمق المناسب!",
+        "Rare resources never reveal exact coordinates — explore matching biomes and depths!"
+    ).get(l)
 }

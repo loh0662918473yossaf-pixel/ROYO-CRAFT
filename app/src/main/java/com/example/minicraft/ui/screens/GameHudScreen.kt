@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.NightsStay
@@ -97,6 +98,7 @@ fun GameHudScreen(
     onSelectSlot: (Int) -> Unit,
     onToggleCamera: () -> Unit,
     onToggleFly: () -> Unit,
+    onOpenDiscovery: () -> Unit = {},
     onSkipIntro: () -> Unit = {},
 ) {
     BackHandler(onBack = onPause)
@@ -314,6 +316,17 @@ fun GameHudScreen(
                             }
                         }
                         Surface(
+                            onClick = onOpenDiscovery,
+                            color = OverlayGlass,
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.7f)),
+                            shape = CircleShape,
+                            modifier = Modifier.size(48.dp).testTag("hud_discovery_btn"),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Explore, contentDescription = Strings.discoveryTitle(lang), tint = EmeraldPrimary, modifier = Modifier.size(22.dp))
+                            }
+                        }
+                        Surface(
                             onClick = onToggleCamera,
                             color = OverlayGlass,
                             border = BorderStroke(1.dp, SlateBorder),
@@ -365,12 +378,52 @@ fun GameHudScreen(
                 }
             }
 
+            // Bonus #1: Animated Region / Rare-Zone Banner on biome or rare zone transition
+            AnimatedVisibility(
+                visible = state.regionBannerTitle != null && !state.worldIntroActive,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = if (state.activeBossName != null) 82.dp else 44.dp),
+            ) {
+                val accent = Color(state.regionBannerColor)
+                Surface(
+                    color = ObsidianDeep.copy(alpha = 0.88f),
+                    border = BorderStroke(1.5.dp, accent.copy(alpha = 0.85f)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.testTag("hud_region_banner"),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            state.regionBannerTitle.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            state.regionBannerSubtitle.orEmpty(),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
             // Toast notification banner
             AnimatedVisibility(
                 visible = state.toastMessage != null,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = if (state.activeBossName != null) 78.dp else 42.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(
+                    top = when {
+                        state.activeBossName != null && state.regionBannerTitle != null -> 138.dp
+                        state.activeBossName != null || state.regionBannerTitle != null -> 96.dp
+                        else -> 42.dp
+                    }
+                ),
             ) {
                 Surface(
                     color = ObsidianDeep.copy(alpha = 0.85f),

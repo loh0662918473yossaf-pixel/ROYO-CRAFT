@@ -12,6 +12,8 @@ enum class StructureType(val arName: String, val enName: String, val blipColor: 
     RUIN("أطلال مهجورة", "Ruin", 0xFF90A4AE),
     MINESHAFT("منجم قديم", "Mineshaft", 0xFF8D6E63),
     BOSS_ARENA("حلبة الزعيم", "Boss Arena", 0xFFFF2E63),
+    CASTLE("قلعة حجرية", "Medieval Castle", 0xFFB0BEC5),
+    PORTAL_SHRINE("بوابة متوهجة", "Glowing Portal", 0xFFC04DFF),
 }
 
 data class StructureMarker(
@@ -19,6 +21,57 @@ data class StructureMarker(
     val wx: Int,
     val wy: Int,
     val wz: Int,
+)
+
+enum class RareZoneType(
+    val arName: String,
+    val enName: String,
+    val arDesc: String,
+    val enDesc: String,
+    val colorHex: Long,
+) {
+    CRYSTAL_GROVE(
+        "غابة الكريستال النادرة",
+        "Crystal Grove",
+        "تجمّع نادر لبلورات متوهجة وخامات ثمينة بين الأحجار المطحلبة.",
+        "A rare sanctuary of glowing crystal spires and precious veins.",
+        0xFF2FE4FF,
+    ),
+    ANCIENT_OASIS(
+        "الواحة القديمة",
+        "Ancient Oasis",
+        "بحيرة صافية وسط الصحراء تحيط بها النخيل والكنوز المدفونة.",
+        "A serene desert lagoon ringed by oasis palms and hidden relics.",
+        0xFF39D353,
+    ),
+    EMERALD_SANCTUARY(
+        "ملاذ الزمرد",
+        "Emerald Sanctuary",
+        "معلم حجري مطحلب يحرس عروق الزمرد النادرة والزهور البرية.",
+        "A mossy elevated shrine guarding rare emerald veins and blooms.",
+        0xFF00E676,
+    ),
+    OBSIDIAN_CRATER(
+        "فوهة الأوبسيديان",
+        "Obsidian Crater",
+        "فوهة بركانية قديمة مليئة بالأوبسيديان والحمم والخامات العميقة.",
+        "An ancient volcanic ring rich in obsidian, lava, and deep ores.",
+        0xFFAB47BC,
+    ),
+}
+
+data class RareZoneMarker(
+    val type: RareZoneType,
+    val wx: Int,
+    val wy: Int,
+    val wz: Int,
+)
+
+data class MacroBiomeCell(
+    val biome: Biome,
+    val height: Int,
+    val structure: StructureType?,
+    val rareZone: RareZoneType?,
 )
 
 class WorldGenerator(seed: Long) {
@@ -33,7 +86,9 @@ class WorldGenerator(seed: Long) {
 
         // Spawn area stays friendly plains with nearby exploration
         val distSpawn = hypot(wx.toDouble(), wz.toDouble())
-        if (distSpawn < 22.0) return Biome.PLAINS
+        if (distSpawn < 18.0) return Biome.PLAINS
+        // Guarantee a vibrant Cherry Blossom Grove close to spawn (northwest)
+        if (wx in -44..-12 && wz in -36..-6) return Biome.CHERRY_GROVE
 
         if (cont < -0.34) {
             return if (noise.noise2(wx * 0.04, wz * 0.04, SALT_ISLAND) > 0.36) {
@@ -51,6 +106,7 @@ class WorldGenerator(seed: Long) {
         }
         return when {
             temp < -0.24 -> Biome.SNOWY
+            temp in -0.06..0.22 && moist > 0.20 -> Biome.CHERRY_GROVE
             temp > 0.24 && moist < 0.02 -> Biome.DESERT
             temp > 0.14 && moist in 0.02..0.16 -> Biome.SAVANNA
             temp in -0.08..0.18 && moist > 0.28 -> Biome.SWAMP
@@ -73,6 +129,7 @@ class WorldGenerator(seed: Long) {
             Biome.SAVANNA -> 26.2 + base * 3.8 + detail * 0.4
             Biome.PLAINS -> 25.5 + base * 4.5 + detail * 0.7
             Biome.FOREST -> 26.5 + base * 5.5 + detail * 0.8
+            Biome.CHERRY_GROVE -> 27.5 + base * 4.2 + detail * 0.6
             Biome.DESERT -> 25.0 + base * 4.2 + detail * 0.5
             Biome.SNOWY -> 30.0 + base * 8.0 + ridge * 10.0 + detail
             Biome.MOUNTAINS -> 33.0 + base * 9.0 + ridge * 18.0 + detail * 1.4
@@ -96,6 +153,8 @@ class WorldGenerator(seed: Long) {
     fun structureInChunk(cx: Int, cz: Int): StructureType? {
         if (cx == 0 && cz == 0) return null
         if (cx == 1 && cz == 0) return StructureType.VILLAGE
+        if (cx == 2 && cz == -1) return StructureType.CASTLE
+        if (cx == 0 && cz == 2) return StructureType.PORTAL_SHRINE
         if (cx == -1 && cz == 1) return StructureType.RUIN
         if (cx == 2 && cz == 2) return StructureType.BOSS_ARENA
         if (cx == 0 && cz == -2) return StructureType.TEMPLE
@@ -107,10 +166,12 @@ class WorldGenerator(seed: Long) {
 
         val r = noise.random01(cx, 17, cz, SALT_STRUCT)
         return when {
-            r > 0.968 -> StructureType.BOSS_ARENA
-            r > 0.925 && (biome == Biome.PLAINS || biome == Biome.SAVANNA) -> StructureType.VILLAGE
-            r > 0.895 && (biome == Biome.DESERT || biome == Biome.FOREST || biome == Biome.SWAMP) -> StructureType.TEMPLE
-            r > 0.865 -> StructureType.RUIN
+            r > 0.976 -> StructureType.CASTLE
+            r > 0.960 -> StructureType.BOSS_ARENA
+            r > 0.946 && biome != Biome.DESERT -> StructureType.PORTAL_SHRINE
+            r > 0.920 && (biome == Biome.PLAINS || biome == Biome.SAVANNA) -> StructureType.VILLAGE
+            r > 0.892 && (biome == Biome.DESERT || biome == Biome.FOREST || biome == Biome.SWAMP) -> StructureType.TEMPLE
+            r > 0.864 -> StructureType.RUIN
             r > 0.835 -> StructureType.MINESHAFT
             else -> null
         }
@@ -122,6 +183,54 @@ class WorldGenerator(seed: Long) {
         val wz = cz * Chunk.SIZE_Z + 8
         val wy = if (type == StructureType.MINESHAFT) 15 else sampleHeight(wx, wz, sampleBiome(wx, wz)) + 1
         return StructureMarker(type, wx, wy, wz)
+    }
+
+    /**
+     * Deterministic rare special zone lookup tied to biome and chunk distance from spawn.
+     * Avoids colliding with major structures and keeps spawn zone welcoming.
+     */
+    fun rareZoneInChunk(cx: Int, cz: Int): RareZoneType? {
+        if (abs(cx) <= 1 && abs(cz) <= 1) return null
+        if (structureInChunk(cx, cz) != null) return null
+        val wx = cx * Chunk.SIZE_X + 8
+        val wz = cz * Chunk.SIZE_Z + 8
+        val biome = sampleBiome(wx, wz)
+        if (biome == Biome.OCEAN || biome == Biome.RIVER || biome == Biome.BEACH) return null
+
+        val r = noise.random01(cx, 31, cz, SALT_RARE_ZONE)
+        return when {
+            biome == Biome.DESERT && r > 0.90 -> RareZoneType.ANCIENT_OASIS
+            (biome == Biome.FOREST || biome == Biome.SWAMP) && r > 0.91 -> RareZoneType.EMERALD_SANCTUARY
+            (biome == Biome.MOUNTAINS || biome == Biome.SNOWY) && r > 0.915 -> RareZoneType.CRYSTAL_GROVE
+            (biome == Biome.MOUNTAINS || biome == Biome.DESERT) && r in 0.87..0.895 -> RareZoneType.OBSIDIAN_CRATER
+            r > 0.965 -> RareZoneType.CRYSTAL_GROVE
+            else -> null
+        }
+    }
+
+    fun getRareZoneMarker(cx: Int, cz: Int): RareZoneMarker? {
+        val type = rareZoneInChunk(cx, cz) ?: return null
+        val wx = cx * Chunk.SIZE_X + 8
+        val wz = cz * Chunk.SIZE_Z + 8
+        val wy = sampleHeight(wx, wz, sampleBiome(wx, wz)) + 1
+        return RareZoneMarker(type, wx, wy, wz)
+    }
+
+    /**
+     * Fast macro world sampler for the Exploration Map & seed-driven loading preview landscapes
+     * without allocating full 16x64x16 chunk voxel arrays.
+     */
+    fun sampleMacroCell(wx: Int, wz: Int): MacroBiomeCell {
+        val biome = sampleBiome(wx, wz)
+        val height = sampleHeight(wx, wz, biome)
+        val cx = Math.floorDiv(wx, Chunk.SIZE_X)
+        val cz = Math.floorDiv(wz, Chunk.SIZE_Z)
+        return MacroBiomeCell(
+            biome = biome,
+            height = height,
+            structure = structureInChunk(cx, cz),
+            rareZone = rareZoneInChunk(cx, cz),
+        )
     }
 
     fun generateChunk(cx: Int, cz: Int): Chunk {
@@ -178,8 +287,9 @@ class WorldGenerator(seed: Long) {
             }
         }
 
-        // Structures pass (kept cleanly inside chunk bounds so no chunk-seam tears)
+        // Structures & Rare Zones pass (kept cleanly inside chunk bounds so no chunk-seam tears)
         val structType = structureInChunk(cx, cz)
+        val rareZone = rareZoneInChunk(cx, cz)
         val centerIdx = 8 * Chunk.SIZE_X + 8
         val groundY = heights[centerIdx]
         if (structType != null) {
@@ -189,11 +299,21 @@ class WorldGenerator(seed: Long) {
                 StructureType.RUIN -> buildAbandonedRuin(chunk, groundY.coerceIn(Chunk.SEA_LEVEL + 1, Chunk.SIZE_Y - 10))
                 StructureType.MINESHAFT -> buildMineshaft(chunk, 14)
                 StructureType.BOSS_ARENA -> buildBossArena(chunk, groundY.coerceIn(Chunk.SEA_LEVEL + 2, Chunk.SIZE_Y - 12))
+                StructureType.CASTLE -> buildCastle(chunk, groundY.coerceIn(27, Chunk.SIZE_Y - 19))
+                StructureType.PORTAL_SHRINE -> buildPortalShrine(chunk, groundY.coerceIn(Chunk.SEA_LEVEL + 1, Chunk.SIZE_Y - 11))
+            }
+        } else if (rareZone != null) {
+            val ry = groundY.coerceIn(Chunk.SEA_LEVEL + 1, Chunk.SIZE_Y - 13)
+            when (rareZone) {
+                RareZoneType.CRYSTAL_GROVE -> buildCrystalGrove(chunk, ry)
+                RareZoneType.ANCIENT_OASIS -> buildAncientOasis(chunk, ry)
+                RareZoneType.EMERALD_SANCTUARY -> buildEmeraldSanctuary(chunk, ry)
+                RareZoneType.OBSIDIAN_CRATER -> buildObsidianCrater(chunk, ry)
             }
         }
 
-        // Living World Flora & Terrain Detail pass (skipped where structures sit)
-        if (structType == null || structType == StructureType.MINESHAFT) {
+        // Living World Flora & Terrain Detail pass (skipped where structures/rare zones sit)
+        if ((structType == null || structType == StructureType.MINESHAFT) && rareZone == null) {
             var placedWaterfall = false
             for (lz in 1 until Chunk.SIZE_Z - 1) {
                 for (lx in 1 until Chunk.SIZE_X - 1) {
@@ -249,9 +369,19 @@ class WorldGenerator(seed: Long) {
                     }
 
                     when (biome) {
+                        Biome.CHERRY_GROVE -> if (ground == BlockType.GRASS) {
+                            when {
+                                lx in 3..12 && lz in 3..12 && r > 0.935 -> placeCherryTree(chunk, lx, h + 1, lz, wx, wz)
+                                r in 0.72..0.88 -> chunk.setBlock(lx, h + 1, lz, BlockType.PINK_PETALS)
+                                r in 0.62..0.71 -> chunk.setBlock(lx, h + 1, lz, BlockType.TALL_GRASS)
+                                r in 0.59..0.61 -> chunk.setBlock(lx, h + 1, lz, BlockType.FLOWER_YELLOW)
+                            }
+                        }
                         Biome.FOREST -> if (ground == BlockType.GRASS) {
                             when {
-                                lx in 2..13 && lz in 2..13 && r > 0.935 -> placeOakTree(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 3..12 && lz in 3..12 && r > 0.968 -> placeCanopyOakTree(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 2..13 && lz in 2..13 && r in 0.935..0.968 -> placeOakTree(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 2..13 && lz in 2..13 && r in 0.916..0.925 -> placeBoulder(chunk, lx, h + 1, lz, mossy = true)
                                 r in 0.80..0.90 -> chunk.setBlock(lx, h + 1, lz, BlockType.TALL_GRASS)
                                 r in 0.76..0.785 -> chunk.setBlock(lx, h + 1, lz, BlockType.FLOWER_YELLOW)
                                 r in 0.735..0.76 -> chunk.setBlock(lx, h + 1, lz, BlockType.FLOWER_RED)
@@ -261,13 +391,16 @@ class WorldGenerator(seed: Long) {
                         Biome.SWAMP -> if (ground == BlockType.GRASS || ground == BlockType.MOSSY_STONE) {
                             when {
                                 lx in 2..13 && lz in 2..13 && ground == BlockType.GRASS && r > 0.955 -> placeOakTree(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 2..13 && lz in 2..13 && r in 0.935..0.945 -> placeBoulder(chunk, lx, h + 1, lz, mossy = true)
                                 r in 0.82..0.91 -> chunk.setBlock(lx, h + 1, lz, BlockType.TALL_GRASS)
                                 r in 0.77..0.81 -> chunk.setBlock(lx, h + 1, lz, BlockType.MUSHROOM)
                             }
                         }
                         Biome.PLAINS, Biome.ISLAND, Biome.SAVANNA -> if (ground == BlockType.GRASS) {
                             when {
+                                biome == Biome.SAVANNA && lx in 3..12 && lz in 3..12 && r > 0.976 -> placeAcaciaTree(chunk, lx, h + 1, lz, wx, wz)
                                 lx in 2..13 && lz in 2..13 && r > 0.985 && (abs(wx) > 4 || abs(wz) > 4) -> placeOakTree(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 2..13 && lz in 2..13 && r in 0.962..0.968 && (abs(wx) > 8 || abs(wz) > 8) -> placeBoulder(chunk, lx, h + 1, lz, mossy = biome == Biome.ISLAND)
                                 r in 0.74..0.88 -> chunk.setBlock(lx, h + 1, lz, BlockType.TALL_GRASS)
                                 r in 0.70..0.725 -> chunk.setBlock(lx, h + 1, lz, BlockType.FLOWER_YELLOW)
                                 r in 0.675..0.70 -> chunk.setBlock(lx, h + 1, lz, BlockType.FLOWER_RED)
@@ -276,8 +409,9 @@ class WorldGenerator(seed: Long) {
                         }
                         Biome.SNOWY -> if (ground == BlockType.SNOW || ground == BlockType.GRASS) {
                             when {
-                                lx in 2..13 && lz in 2..13 && r > 0.975 -> placeSpruceTree(chunk, lx, h + 1, lz)
-                                r in 0.94..0.96 -> chunk.setBlock(lx, h + 1, lz, BlockType.COBBLESTONE)
+                                lx in 3..12 && lz in 3..12 && r > 0.98 -> placeAlpinePine(chunk, lx, h + 1, lz, wx, wz)
+                                lx in 2..13 && lz in 2..13 && r in 0.965..0.98 -> placeSpruceTree(chunk, lx, h + 1, lz)
+                                lx in 2..13 && lz in 2..13 && r in 0.935..0.95 -> placeBoulder(chunk, lx, h + 1, lz, mossy = false, snowCap = true)
                             }
                         }
                         Biome.DESERT -> if (ground == BlockType.SAND) {
@@ -286,11 +420,15 @@ class WorldGenerator(seed: Long) {
                                     val tall = 2 + (noise.random01(wx, 1, wz, 999L) * 2).toInt()
                                     for (dy in 1..tall) chunk.setBlock(lx, h + dy, lz, BlockType.CACTUS)
                                 }
+                                lx in 2..13 && lz in 2..13 && r in 0.967..0.973 -> placeBoulder(chunk, lx, h + 1, lz, mossy = false)
                                 r in 0.92..0.965 -> chunk.setBlock(lx, h + 1, lz, BlockType.SHRUB)
                             }
                         }
-                        Biome.MOUNTAINS -> if (ground == BlockType.STONE && r > 0.965) {
-                            chunk.setBlock(lx, h + 1, lz, BlockType.COBBLESTONE)
+                        Biome.MOUNTAINS -> if (ground == BlockType.STONE) {
+                            when {
+                                lx in 2..13 && lz in 2..13 && r > 0.962 -> placeBoulder(chunk, lx, h + 1, lz, mossy = false, snowCap = h >= 39)
+                                r in 0.94..0.962 -> chunk.setBlock(lx, h + 1, lz, BlockType.GRAVEL)
+                            }
                         } else if (ground == BlockType.GRASS && r in 0.80..0.88) {
                             chunk.setBlock(lx, h + 1, lz, BlockType.TALL_GRASS)
                         }
@@ -444,6 +582,126 @@ class WorldGenerator(seed: Long) {
         chunk.setBlock(7, y + 1, 4, BlockType.CHEST)
     }
 
+    /**
+     * Multi-tower medieval stone & slate-roof citadel inspired by iconic hilltop castles.
+     * Kept strictly inside lx, lz in 1..14 and below Chunk.SIZE_Y - 1.
+     */
+    private fun buildCastle(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 1, 14, 1, 14, y, BlockType.CASTLE_STONE)
+        // Outer curtain walls & battlements
+        for (z in 2..13) {
+            for (x in 2..13) {
+                val edge = x == 2 || x == 13 || z == 2 || z == 13
+                if (edge) {
+                    for (dy in 1..4) chunk.setBlock(x, y + dy, z, BlockType.CASTLE_STONE)
+                    if ((x + z) % 2 == 0) chunk.setBlock(x, y + 5, z, BlockType.CASTLE_STONE)
+                }
+            }
+        }
+        // Grand arched entrance gate facing south (+Z)
+        for (gx in 7..8) {
+            for (gy in 1..3) chunk.setBlock(gx, y + gy, 13, BlockType.AIR)
+        }
+        chunk.setBlock(6, y + 2, 14, BlockType.TORCH)
+        chunk.setBlock(9, y + 2, 14, BlockType.TORCH)
+
+        // Four corner watchtowers with pointed dark-slate roofs
+        val corners = listOf(2 to 2, 12 to 2, 2 to 12, 12 to 12)
+        for ((tx, tz) in corners) {
+            for (dx in 0..1) {
+                for (dz in 0..1) {
+                    for (dy in 1..8) {
+                        val blk = if (dy == 5 && (dx + dz == 1)) BlockType.GLASS else BlockType.CASTLE_STONE
+                        chunk.setBlock(tx + dx, y + dy, tz + dz, blk)
+                    }
+                    chunk.setBlock(tx + dx, y + 9, tz + dz, BlockType.CASTLE_ROOF)
+                    chunk.setBlock(tx + dx, y + 10, tz + dz, BlockType.CASTLE_ROOF)
+                }
+            }
+            chunk.setBlock(tx, y + 11, tz, BlockType.TORCH)
+        }
+
+        // Tall central royal keep with pitched slate spire & glowing windows
+        for (z in 5..10) {
+            for (x in 5..10) {
+                val wall = x == 5 || x == 10 || z == 5 || z == 10
+                if (wall) {
+                    for (dy in 1..10) {
+                        val isWin = (dy == 4 || dy == 8) && (x == 7 || x == 8 || z == 7 || z == 8)
+                        chunk.setBlock(x, y + dy, z, if (isWin) BlockType.GLASS else BlockType.CASTLE_STONE)
+                    }
+                } else {
+                    chunk.setBlock(x, y, z, BlockType.PLANKS)
+                    chunk.setBlock(x, y + 6, z, BlockType.PLANKS)
+                }
+            }
+        }
+        // Keep entrance
+        chunk.setBlock(7, y + 1, 10, BlockType.AIR)
+        chunk.setBlock(8, y + 1, 10, BlockType.AIR)
+        chunk.setBlock(7, y + 2, 10, BlockType.AIR)
+        chunk.setBlock(8, y + 2, 10, BlockType.AIR)
+        // Stepped medieval slate spire
+        for (step in 0..3) {
+            val min = 5 + step
+            val max = 10 - step
+            val ry = y + 11 + step
+            if (ry >= Chunk.SIZE_Y - 2) break
+            for (z in min..max) {
+                for (x in min..max) {
+                    chunk.setBlock(x, ry, z, BlockType.CASTLE_ROOF)
+                }
+            }
+        }
+        chunk.setBlock(7, (y + 15).coerceAtMost(Chunk.SIZE_Y - 2), 7, BlockType.GOLD_BLOCK)
+        chunk.setBlock(8, (y + 15).coerceAtMost(Chunk.SIZE_Y - 2), 8, BlockType.GOLD_BLOCK)
+        // Royal treasure & enchanting room
+        chunk.setBlock(7, y + 1, 7, BlockType.CHEST)
+        chunk.setBlock(8, y + 1, 7, BlockType.ENCHANT_TABLE)
+        chunk.setBlock(6, y + 2, 6, BlockType.TORCH)
+        chunk.setBlock(9, y + 2, 6, BlockType.TORCH)
+    }
+
+    /**
+     * Scenic Obsidian Portal Shrine beside a reflective shallow pool with golden wildflowers & torches.
+     */
+    private fun buildPortalShrine(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 1, 14, 1, 14, y, BlockType.GRASS)
+        // Reflective shallow lake basin in front of the portal (+Z side)
+        for (z in 8..13) {
+            for (x in 2..13) {
+                val edge = x == 2 || x == 13 || z == 13
+                if (edge) {
+                    chunk.setBlock(x, y, z, BlockType.SAND)
+                } else {
+                    chunk.setBlock(x, y - 1, z, BlockType.SAND)
+                    chunk.setBlock(x, y, z, BlockType.WATER)
+                }
+            }
+        }
+        // Obsidian portal frame (4 wide x 5 tall) filled with glowing magenta PORTAL_BLOCK core
+        for (px in 6..9) {
+            chunk.setBlock(px, y, 5, BlockType.OBSIDIAN)
+            chunk.setBlock(px, y + 5, 5, BlockType.OBSIDIAN)
+        }
+        for (py in 1..4) {
+            chunk.setBlock(6, y + py, 5, BlockType.OBSIDIAN)
+            chunk.setBlock(9, y + py, 5, BlockType.OBSIDIAN)
+            chunk.setBlock(7, y + py, 5, BlockType.PORTAL_BLOCK)
+            chunk.setBlock(8, y + py, 5, BlockType.PORTAL_BLOCK)
+        }
+        // Shoreline torches & golden wildflowers echoing sunset portal ambiance
+        chunk.setBlock(5, y + 1, 6, BlockType.TORCH)
+        chunk.setBlock(10, y + 1, 6, BlockType.TORCH)
+        for (fx in listOf(3, 4, 11, 12)) {
+            chunk.setBlock(fx, y + 1, 6, BlockType.FLOWER_YELLOW)
+            chunk.setBlock(fx, y + 1, 4, BlockType.FLOWER_YELLOW)
+        }
+        chunk.setBlock(4, y + 1, 5, BlockType.PINK_PETALS)
+        chunk.setBlock(11, y + 1, 5, BlockType.PINK_PETALS)
+        chunk.setBlock(7, y + 1, 3, BlockType.CHEST)
+    }
+
     private fun surfaceBlock(biome: Biome, height: Int): BlockType = when {
         height <= Chunk.SEA_LEVEL - 1 -> BlockType.SAND
         biome == Biome.DESERT || biome == Biome.BEACH -> BlockType.SAND
@@ -525,6 +783,247 @@ class WorldGenerator(seed: Long) {
         }
     }
 
+    private fun buildCrystalGrove(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 2, 13, 2, 13, y, BlockType.MOSSY_STONE)
+        // Central crystalline spire cluster
+        val spires = listOf(Triple(7, 7, 5), Triple(9, 6, 4), Triple(5, 8, 3), Triple(8, 10, 3))
+        for ((sx, sz, h) in spires) {
+            for (dy in 1..h) {
+                val blk = if (dy == h) BlockType.DIAMOND_ORE else if (dy % 2 == 0) BlockType.EMERALD_ORE else BlockType.ICE
+                chunk.setBlock(sx, y + dy, sz, blk)
+            }
+        }
+        // Soft bioluminescent mushrooms & flowers around crystal ring
+        val glowSpots = listOf(4 to 5, 11 to 5, 4 to 11, 11 to 11, 6 to 4, 10 to 10)
+        for ((gx, gz) in glowSpots) {
+            chunk.setBlock(gx, y + 1, gz, BlockType.MUSHROOM)
+        }
+        chunk.setBlock(7, y + 1, 5, BlockType.TORCH)
+        chunk.setBlock(8, y + 1, 8, BlockType.ENCHANT_TABLE)
+    }
+
+    private fun buildAncientOasis(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 2, 13, 2, 13, y, BlockType.SAND)
+        for (z in 3..12) {
+            for (x in 3..12) {
+                val dist = hypot((x - 7.5), (z - 7.5))
+                when {
+                    dist < 2.6 -> {
+                        chunk.setBlock(x, y, z, BlockType.WATER)
+                        chunk.setBlock(x, y - 1, z, BlockType.SAND)
+                    }
+                    dist < 4.2 -> {
+                        chunk.setBlock(x, y, z, BlockType.GRASS)
+                        if ((x + z) % 3 == 0) chunk.setBlock(x, y + 1, z, BlockType.TALL_GRASS)
+                    }
+                }
+            }
+        }
+        // Oasis palm trees framing the spring
+        placeOasisPalm(chunk, 4, y + 1, 4)
+        placeOasisPalm(chunk, 11, y + 1, 10)
+        // Small relic stash & wheat plot
+        chunk.setBlock(10, y, 5, BlockType.FARMLAND)
+        chunk.setBlock(10, y + 1, 5, BlockType.WHEAT)
+        chunk.setBlock(5, y + 1, 11, BlockType.CHEST)
+        chunk.setBlock(6, y + 1, 11, BlockType.TORCH)
+    }
+
+    private fun buildEmeraldSanctuary(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 2, 13, 2, 13, y, BlockType.GRASS)
+        for (z in 4..11) {
+            for (x in 4..11) {
+                val isEdge = x == 4 || x == 11 || z == 4 || z == 11
+                chunk.setBlock(x, y, z, if (isEdge) BlockType.MOSSY_STONE else BlockType.GRASS)
+                if (isEdge && ((x == 4 || x == 11) && (z == 4 || z == 11))) {
+                    chunk.setBlock(x, y + 1, z, BlockType.MOSSY_STONE)
+                    chunk.setBlock(x, y + 2, z, BlockType.EMERALD_ORE)
+                    chunk.setBlock(x, y + 3, z, BlockType.TORCH)
+                } else if (!isEdge && (x + z) % 4 == 0) {
+                    chunk.setBlock(x, y + 1, z, if (x % 2 == 0) BlockType.FLOWER_YELLOW else BlockType.FLOWER_RED)
+                }
+            }
+        }
+        chunk.setBlock(7, y + 1, 7, BlockType.GOLD_BLOCK)
+        chunk.setBlock(8, y + 1, 7, BlockType.EMERALD_ORE)
+        chunk.setBlock(7, y + 1, 8, BlockType.CHEST)
+    }
+
+    private fun buildObsidianCrater(chunk: Chunk, y: Int) {
+        flattenPad(chunk, 2, 13, 2, 13, y, BlockType.OBSIDIAN)
+        for (z in 3..12) {
+            for (x in 3..12) {
+                val dist = hypot((x - 7.5), (z - 7.5))
+                when {
+                    dist < 1.9 -> {
+                        chunk.setBlock(x, y, z, BlockType.LAVA)
+                        chunk.setBlock(x, y - 1, z, BlockType.OBSIDIAN)
+                    }
+                    dist in 3.6..4.8 -> {
+                        val rimH = 1 + ((x * 7 + z * 13) % 2)
+                        for (dy in 1..rimH) chunk.setBlock(x, y + dy, z, BlockType.OBSIDIAN)
+                    }
+                }
+            }
+        }
+        chunk.setBlock(5, y + 1, 7, BlockType.GOLD_ORE)
+        chunk.setBlock(10, y + 1, 7, BlockType.DIAMOND_ORE)
+        chunk.setBlock(7, y + 2, 3, BlockType.TORCH)
+        chunk.setBlock(8, y + 2, 12, BlockType.TORCH)
+    }
+
+    private fun placeBoulder(chunk: Chunk, lx: Int, baseY: Int, lz: Int, mossy: Boolean, snowCap: Boolean = false) {
+        val core = if (mossy) BlockType.MOSSY_STONE else BlockType.COBBLESTONE
+        val trim = if (mossy) BlockType.COBBLESTONE else BlockType.STONE
+        for (dx in -1..1) {
+            for (dz in -1..1) {
+                if (abs(dx) == 1 && abs(dz) == 1) continue
+                val nx = lx + dx
+                val nz = lz + dz
+                if (nx in 1..14 && nz in 1..14) {
+                    chunk.setBlock(nx, baseY, nz, if (dx == 0 && dz == 0) core else trim)
+                    if (dx == 0 && dz == 0) {
+                        chunk.setBlock(nx, baseY + 1, nz, trim)
+                        if (snowCap) chunk.setBlock(nx, baseY + 2, nz, BlockType.SNOW)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun placeCanopyOakTree(chunk: Chunk, lx: Int, baseY: Int, lz: Int, wx: Int, wz: Int) {
+        val trunkH = 6 + (noise.random01(wx, baseY, wz, 333L) * 2).toInt()
+        for (dy in 0 until trunkH) {
+            if (baseY + dy < Chunk.SIZE_Y - 3) chunk.setBlock(lx, baseY + dy, lz, BlockType.OAK_WOOD)
+        }
+        val top = (baseY + trunkH).coerceAtMost(Chunk.SIZE_Y - 3)
+        for (dy in -2..1) {
+            val rad = if (dy >= 1) 1 else if (dy == 0) 2 else 3
+            for (dx in -rad..rad) {
+                for (dz in -rad..rad) {
+                    if (rad >= 2 && abs(dx) == rad && abs(dz) == rad) continue
+                    val nx = lx + dx; val ny = top + dy; val nz = lz + dz
+                    if (nx in 0 until Chunk.SIZE_X && nz in 0 until Chunk.SIZE_Z && ny in 0 until Chunk.SIZE_Y) {
+                        if (chunk.getBlock(nx, ny, nz) == BlockType.AIR) {
+                            chunk.setBlock(nx, ny, nz, BlockType.LEAVES)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun placeAlpinePine(chunk: Chunk, lx: Int, baseY: Int, lz: Int, wx: Int, wz: Int) {
+        val trunkH = 7 + (noise.random01(wx, baseY, wz, 444L) * 2).toInt()
+        for (dy in 0 until trunkH) {
+            if (baseY + dy < Chunk.SIZE_Y - 2) chunk.setBlock(lx, baseY + dy, lz, BlockType.OAK_WOOD)
+        }
+        val layers = listOf(2, 2, 1, 1, 0)
+        for ((i, rad) in layers.withIndex()) {
+            val y = baseY + 2 + i
+            if (y >= Chunk.SIZE_Y - 1) break
+            for (dx in -rad..rad) {
+                for (dz in -rad..rad) {
+                    if (rad == 2 && abs(dx) == 2 && abs(dz) == 2) continue
+                    val nx = lx + dx; val nz = lz + dz
+                    if (nx in 0 until Chunk.SIZE_X && nz in 0 until Chunk.SIZE_Z) {
+                        if (chunk.getBlock(nx, y, nz) == BlockType.AIR) {
+                            chunk.setBlock(nx, y, nz, BlockType.LEAVES)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun placeAcaciaTree(chunk: Chunk, lx: Int, baseY: Int, lz: Int, wx: Int, wz: Int) {
+        val trunkH = 5 + (noise.random01(wx, baseY, wz, 555L) * 2).toInt()
+        for (dy in 0 until trunkH) {
+            if (baseY + dy < Chunk.SIZE_Y - 2) chunk.setBlock(lx, baseY + dy, lz, BlockType.OAK_WOOD)
+        }
+        val top = (baseY + trunkH).coerceAtMost(Chunk.SIZE_Y - 2)
+        // Flat wide savanna umbrella canopy
+        for (dx in -3..3) {
+            for (dz in -3..3) {
+                if (abs(dx) + abs(dz) > 4) continue
+                val nx = lx + dx; val nz = lz + dz
+                if (nx in 0 until Chunk.SIZE_X && nz in 0 until Chunk.SIZE_Z) {
+                    if (chunk.getBlock(nx, top, nz) == BlockType.AIR) {
+                        chunk.setBlock(nx, top, nz, BlockType.LEAVES)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun placeOasisPalm(chunk: Chunk, lx: Int, baseY: Int, lz: Int) {
+        for (dy in 0..4) {
+            if (baseY + dy < Chunk.SIZE_Y - 2) chunk.setBlock(lx, baseY + dy, lz, BlockType.OAK_WOOD)
+        }
+        val top = (baseY + 5).coerceAtMost(Chunk.SIZE_Y - 2)
+        val fronds = listOf(
+            0 to 0, 1 to 0, 2 to 0, -1 to 0, -2 to 0,
+            0 to 1, 0 to 2, 0 to -1, 0 to -2,
+        )
+        for ((dx, dz) in fronds) {
+            val nx = lx + dx; val nz = lz + dz
+            val ny = if (abs(dx) == 2 || abs(dz) == 2) top - 1 else top
+            if (nx in 0 until Chunk.SIZE_X && nz in 0 until Chunk.SIZE_Z && ny in 0 until Chunk.SIZE_Y) {
+                if (chunk.getBlock(nx, ny, nz) == BlockType.AIR) chunk.setBlock(nx, ny, nz, BlockType.LEAVES)
+            }
+        }
+    }
+
+    /**
+     * Expressive curved cherry blossom tree with deep plum bark and lush layered pink canopy.
+     */
+    private fun placeCherryTree(chunk: Chunk, lx: Int, baseY: Int, lz: Int, wx: Int, wz: Int) {
+        val trunkH = 5 + (noise.random01(wx, baseY, wz, 777L) * 2).toInt()
+        val leanDir = if ((wx + wz) % 2 == 0) 1 else -1
+        for (dy in 0 until trunkH) {
+            val ox = if (dy >= trunkH - 2 && lx + leanDir in 2..13) lx + leanDir else lx
+            if (baseY + dy < Chunk.SIZE_Y - 3) {
+                chunk.setBlock(ox, baseY + dy, lz, BlockType.CHERRY_WOOD)
+            }
+        }
+        val topX = (lx + leanDir).coerceIn(2, 13)
+        val topY = (baseY + trunkH).coerceAtMost(Chunk.SIZE_Y - 3)
+        // Lush overhanging blossom canopy
+        for (dy in -1..2) {
+            val rad = when (dy) {
+                -1 -> 2
+                0 -> 3
+                1 -> 2
+                else -> 1
+            }
+            for (dx in -rad..rad) {
+                for (dz in -rad..rad) {
+                    if (rad >= 2 && abs(dx) == rad && abs(dz) == rad) continue
+                    val nx = topX + dx; val ny = topY + dy; val nz = lz + dz
+                    if (nx in 0 until Chunk.SIZE_X && nz in 0 until Chunk.SIZE_Z && ny in 0 until Chunk.SIZE_Y) {
+                        if (chunk.getBlock(nx, ny, nz) == BlockType.AIR) {
+                            chunk.setBlock(nx, ny, nz, BlockType.CHERRY_LEAVES)
+                        }
+                    }
+                }
+            }
+        }
+        // Scatter a few fallen pink petals beneath the canopy
+        for (dx in -2..2) {
+            for (dz in -2..2) {
+                val nx = lx + dx; val nz = lz + dz
+                if (nx in 1..14 && nz in 1..14 && (abs(dx) + abs(dz)) in 1..3 &&
+                    chunk.getBlock(nx, baseY, nz) == BlockType.AIR &&
+                    chunk.getBlock(nx, baseY - 1, nz) == BlockType.GRASS
+                ) {
+                    if (noise.random01(wx + dx, baseY, wz + dz, 888L) > 0.55) {
+                        chunk.setBlock(nx, baseY, nz, BlockType.PINK_PETALS)
+                    }
+                }
+            }
+        }
+    }
+
     companion object {
         private const val SALT_CONT = 101L
         private const val SALT_TEMP = 202L
@@ -538,5 +1037,6 @@ class WorldGenerator(seed: Long) {
         private const val SALT_FLORA = 1010L
         private const val SALT_ORE = 1111L
         private const val SALT_STRUCT = 2222L
+        private const val SALT_RARE_ZONE = 3333L
     }
 }

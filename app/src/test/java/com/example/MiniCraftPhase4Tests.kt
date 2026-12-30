@@ -164,9 +164,9 @@ class MiniCraftPhase4Tests {
     fun localization_v4AboutBody_isHonestAboutOpenGlEs2() {
         val ar = Strings.aboutBody(AppLanguage.AR)
         val en = Strings.aboutBody(AppLanguage.EN)
-        assertTrue(ar.contains("OpenGL ES 2.0"))
-        assertTrue(en.contains("OpenGL ES 2.0"))
-        assertTrue(en.contains("GLSL ES 1.00"))
+        assertTrue(ar.contains("OpenGL ES 3.0"))
+        assertTrue(en.contains("OpenGL ES 3.0"))
+        assertTrue(en.contains("ES 2.0"))
         assertTrue(ar.contains("ROYO CRAFT"))
         assertTrue(en.contains("ROYO CRAFT"))
         assertFalse(en.contains("WebGPU"))

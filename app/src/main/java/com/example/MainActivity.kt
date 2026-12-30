@@ -48,8 +48,10 @@ import com.example.minicraft.ui.screens.CloudGamingScreen
 import com.example.minicraft.ui.screens.ControlsEditorScreen
 import com.example.minicraft.ui.screens.CreateWorldScreen
 import com.example.minicraft.ui.screens.DeathOverlay
+import com.example.minicraft.ui.screens.DiscoveryDialog
 import com.example.minicraft.ui.screens.GameHudScreen
 import com.example.minicraft.ui.screens.InventoryCraftingDialog
+import com.example.minicraft.ui.screens.LoadingScreen
 import com.example.minicraft.ui.screens.MultiplayerScreen
 import com.example.minicraft.ui.screens.PauseOverlay
 import com.example.minicraft.ui.screens.SettingsScreen
@@ -168,6 +170,11 @@ class MainActivity : ComponentActivity() {
                                 onCreate = { name, seed, mode -> viewModel.createAndStartWorld(name, seed, mode) },
                             )
 
+                            ScreenRoute.LOADING -> LoadingScreen(
+                                language = state.settings.language,
+                                progress = state.loadingProgress,
+                            )
+
                             ScreenRoute.MULTIPLAYER -> MultiplayerScreen(
                                 language = state.settings.language,
                                 initialPlayerName = state.settings.playerName,
@@ -229,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                     onSelectSlot = { viewModel.selectHotbar(it) },
                                     onToggleCamera = { viewModel.toggleCamera() },
                                     onToggleFly = { viewModel.toggleFly() },
+                                    onOpenDiscovery = { viewModel.setDiscoveryOpen(true) },
                                     onSkipIntro = { viewModel.skipWorldIntro() },
                                 )
                                 if (state.isInventoryOpen) {
@@ -243,6 +251,13 @@ class MainActivity : ComponentActivity() {
                                         onSwapBagSlot = { viewModel.swapBagWithHotbar(it) },
                                         onEquipArmor = { viewModel.equipArmorFromBag(it) },
                                         onGiveCreativeItem = { viewModel.giveCreativeItem(it) },
+                                    )
+                                }
+                                if (state.isDiscoveryOpen) {
+                                    DiscoveryDialog(
+                                        state = state,
+                                        engine = viewModel.engine,
+                                        onClose = { viewModel.setDiscoveryOpen(false) },
                                     )
                                 }
                             }

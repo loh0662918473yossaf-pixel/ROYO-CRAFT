@@ -32,6 +32,7 @@ import com.example.minicraft.graphics.SmartGraphicsEngine
 import com.example.minicraft.multiplayer.LanMultiplayerManager
 import com.example.minicraft.updates.DefaultUpdateManager
 import com.example.minicraft.world.Biome
+import com.example.minicraft.world.ExplorationTracker
 import com.example.minicraft.world.RaycastHit
 import com.example.minicraft.world.VoxelWorld
 import kotlin.math.floor
@@ -125,6 +126,16 @@ class GameEngine(private val context: Context?) {
     @Volatile var worldIntroActive: Boolean = false
     val worldIntroProgress: Float
         get() = if (!worldIntroActive) 1f else (1f - (worldIntroTimer / worldIntroDuration)).coerceIn(0f, 1f)
+
+    // v6.0.0 Exploration Tracker, Region Banner & Smart Memory Guard
+    val explorationTracker = ExplorationTracker()
+    @Volatile var isDiscoveryOpen: Boolean = false
+    private var regionBannerTitle: String? = null
+    private var regionBannerSubtitle: String? = null
+    private var regionBannerColor: Long = 0xFF2FE4FF
+    private var regionBannerTimer: Float = 0f
+    private var discoveryCheckTimer: Float = 0f
+    private var memoryGuardTimer: Float = 4f
 
     // Callbacks
     var onHudSnapshot: ((GameHudState) -> Unit)? = null
@@ -345,6 +356,109 @@ class GameEngine(private val context: Context?) {
         pushHudSnapshot(60)
     }
 
+    /**
+     * v6.0.0 Applies a preloaded world bundle built asynchronously on Dispatchers.Default
+     * by WorldPreloader so entering gameplay is instantaneous and stutter-free.
+     */
+    fun applyPreloadedWorld(bundle: PreloadedWorldBundle) {
+        val meta = bundle.meta
+        val saved = bundle.savedData
+        activeWorldMeta = meta
+        world = bundle.world
+        explorationTracker.reset()
+        regionBannerTitle = null
+        regionBannerSubtitle = null
+        regionBannerTimer = 0f
+
+        player.x = bundle.spawnX; player.y = bundle.spawnY; player.z = bundle.spawnZ
+        player.vx = 0f; player.vy = 0f; player.vz = 0f
+        player.yaw = saved?.summary?.yaw ?: 0f
+        player.pitch = saved?.summary?.pitch ?: -8f
+        player.isFlying = if (saved != null) saved.summary.isFlying else (meta.mode == GameMode.CREATIVE && meta.isFlying)
+
+        synchronized(entityLock) {
+            entityManager.clear()
+            if (saved != null && saved.savedEntities.isNotEmpty()) {
+                entityManager.entities.addAll(saved.savedEntities)
+            } else {
+                entityManager.seedInitialCreatures(world, player.x, player.z)
+            }
+        }
+        particleSystem.clear()
+
+        if (saved != null) {
+            timeOfDay = saved.summary.timeOfDay
+            weather = saved.summary.weather
+            health = saved.summary.health.coerceIn(1f, 20f)
+            hunger = saved.summary.hunger.coerceIn(0f, 20f)
+            armor = saved.summary.armor.coerceIn(0f, 20f)
+            xp = saved.summary.xp
+            level = saved.summary.level.coerceAtLeast(1)
+            selectedSlot = saved.summary.selectedHotbar.coerceIn(0, 8)
+            equippedArmor = runCatching { ItemType.valueOf(saved.summary.armorItemName) }.getOrNull()
+            synchronized(slotLock) {
+                for (i in 0 until 36) {
+                    allSlots[i] = saved.slots.getOrNull(i)
+                }
+            }
+        } else {
+            timeOfDay = 0.36f
+            weather = WeatherType.CLEAR
+            health = 20f; hunger = 20f; armor = 0f; xp = 0; level = 1
+            equippedArmor = null
+            synchronized(slotLock) {
+                allSlots.fill(null)
+                if (meta.mode == GameMode.CREATIVE) {
+                    allSlots[0] = InventorySlot(ItemType.DIAMOND_PICKAXE, 1)
+                    allSlots[1] = InventorySlot(ItemType.GRASS, 64)
+                    allSlots[2] = InventorySlot(ItemType.PLANKS, 64)
+                    allSlots[3] = InventorySlot(ItemType.BRICKS, 64)
+                    allSlots[4] = InventorySlot(ItemType.CHEST, 16)
+                    allSlots[5] = InventorySlot(ItemType.ENCHANT_TABLE, 8)
+                    allSlots[6] = InventorySlot(ItemType.BOSS_ALTAR, 4)
+                    allSlots[7] = InventorySlot(ItemType.OBSIDIAN_BLADE, 1)
+                    allSlots[8] = InventorySlot(ItemType.HOE, 1)
+                } else {
+                    allSlots[0] = InventorySlot(ItemType.WOODEN_PICKAXE, 1)
+                    allSlots[1] = InventorySlot(ItemType.AXE, 1)
+                    allSlots[2] = InventorySlot(ItemType.SHOVEL, 1)
+                    allSlots[3] = InventorySlot(ItemType.HOE, 1)
+                    allSlots[4] = InventorySlot(ItemType.SWORD, 1)
+                    allSlots[5] = InventorySlot(ItemType.TORCH, 12)
+                    allSlots[6] = InventorySlot(ItemType.PLANKS, 16)
+                    allSlots[7] = InventorySlot(ItemType.APPLE, 5)
+                    allSlots[8] = InventorySlot(ItemType.FISHING_ROD, 1)
+                    allSlots[9] = InventorySlot(ItemType.SEEDS, 6)
+                    allSlots[10] = InventorySlot(ItemType.EMERALD, 3)
+                    allSlots[11] = InventorySlot(ItemType.BOW, 1)
+                    allSlots[12] = InventorySlot(ItemType.ARROW, 12)
+                }
+            }
+            selectedSlot = 0
+        }
+
+        // Seed starting area on Exploration Map without spamming biome banner on frame 0
+        val scx = world.chunkCoord(floor(player.x).toInt())
+        val scz = world.chunkCoord(floor(player.z).toInt())
+        explorationTracker.updatePlayerPosition(
+            scx, scz,
+            world.getBiome(floor(player.x).toInt(), floor(player.z).toInt()),
+            world.generator.rareZoneInChunk(scx, scz),
+            emitBiomeChange = false,
+        )
+
+        breakProgress = 0f; hurtFlash = 0f; fishingCast = false
+        isInventoryOpen = false; isDiscoveryOpen = false
+        lightScanTimer = 0f; discoveryCheckTimer = 0.8f
+        currentExposure = 1.0f
+        scanNearbyWorldLights()
+        startWorldIntroIfEnabled()
+
+        screenRoute = ScreenRoute.PLAYING
+        audioEngine.startMusic()
+        pushHudSnapshot(60)
+    }
+
     private fun startWorldIntroIfEnabled() {
         if (settings.worldIntroCinematic) {
             worldIntroTimer = worldIntroDuration
@@ -377,6 +491,7 @@ class GameEngine(private val context: Context?) {
                     val wx = px + dx
                     val b = world.getBlock(wx, wy, wz)
                     val radius = when (b) {
+                        BlockType.PORTAL_BLOCK -> 14.5f
                         BlockType.LAVA -> 13.5f
                         BlockType.TORCH -> 11.5f
                         BlockType.BOSS_ALTAR -> 11.0f
@@ -405,6 +520,7 @@ class GameEngine(private val context: Context?) {
                     worldLightPos[worstIdx * 3 + 2] = wz + 0.5f
                     worldLightRad[worstIdx] = radius
                     when (b) {
+                        BlockType.PORTAL_BLOCK -> { worldLightCol[worstIdx * 3] = 0.88f; worldLightCol[worstIdx * 3 + 1] = 0.24f; worldLightCol[worstIdx * 3 + 2] = 1.0f }
                         BlockType.LAVA -> { worldLightCol[worstIdx * 3] = 1.0f; worldLightCol[worstIdx * 3 + 1] = 0.42f; worldLightCol[worstIdx * 3 + 2] = 0.12f }
                         BlockType.TORCH -> { worldLightCol[worstIdx * 3] = 1.0f; worldLightCol[worstIdx * 3 + 1] = 0.72f; worldLightCol[worstIdx * 3 + 2] = 0.30f }
                         BlockType.BOSS_ALTAR -> { worldLightCol[worstIdx * 3] = 0.96f; worldLightCol[worstIdx * 3 + 1] = 0.24f; worldLightCol[worstIdx * 3 + 2] = 0.52f }
@@ -572,6 +688,40 @@ class GameEngine(private val context: Context?) {
         // Stream chunks smoothly around player
         val targetRadius = effectiveRenderDistance.coerceIn(2, 5)
         world.ensureChunksAround(player.x, player.z, targetRadius, maxGeneratePerTick = 2)
+
+        // v6.0.0 Region Banner & Exploration Fog-of-War tracking
+        if (regionBannerTimer > 0f) {
+            regionBannerTimer -= dt
+            if (regionBannerTimer <= 0f) {
+                regionBannerTitle = null
+                regionBannerSubtitle = null
+            }
+        }
+        discoveryCheckTimer -= dt
+        if (discoveryCheckTimer <= 0f) {
+            discoveryCheckTimer = 0.65f
+            val pcx = world.chunkCoord(pxInt)
+            val pcz = world.chunkCoord(pzInt)
+            val curBiome = world.getBiome(pxInt, pzInt)
+            val curRare = world.generator.rareZoneInChunk(pcx, pcz)
+            explorationTracker.updatePlayerPosition(pcx, pcz, curBiome, curRare)?.let { ev ->
+                val lang = settings.language
+                regionBannerTitle = if (lang == AppLanguage.AR) ev.arTitle else ev.enTitle
+                regionBannerSubtitle = if (lang == AppLanguage.AR) ev.arSubtitle else ev.enSubtitle
+                regionBannerColor = ev.colorHex
+                regionBannerTimer = 3.2f
+            }
+        }
+
+        // Bonus #3: Smart Chunk Memory Guard — auto-prunes far chunks under RAM pressure
+        memoryGuardTimer -= dt
+        if (memoryGuardTimer <= 0f) {
+            memoryGuardTimer = 4.0f
+            if (smartGraphics.profile.memoryPressurePercent >= 78) {
+                val maxAllowed = (targetRadius * 2 + 1) * (targetRadius * 2 + 1) + 4
+                world.pruneDistantChunks(player.x, player.z, keepRadius = targetRadius, maxChunks = maxAllowed)
+            }
+        }
 
         // Player Physics Update
         player.update(
@@ -748,6 +898,11 @@ class GameEngine(private val context: Context?) {
             when {
                 player.y < 19f -> particleSystem.spawnCaveSpore(player.x, player.y + 1f, player.z)
                 weather == WeatherType.STORM || curBiome == Biome.MOUNTAINS -> particleSystem.spawnWindStreak(player.x, player.y + 1f, player.z)
+                curBiome == Biome.CHERRY_GROVE -> {
+                    particleSystem.spawnCherryPetal(player.x, player.y, player.z)
+                    if (rng.nextFloat() < 0.65f) particleSystem.spawnCherryPetal(player.x, player.y + 1.2f, player.z)
+                    if (rng.nextFloat() < 0.45f) particleSystem.spawnFireflyOrButterfly(player.x, player.y, player.z, isNight())
+                }
                 curBiome == Biome.FOREST || curBiome == Biome.SWAMP -> {
                     particleSystem.spawnFallingLeaf(player.x, player.y, player.z)
                     if (rng.nextFloat() < 0.55f) particleSystem.spawnFireflyOrButterfly(player.x, player.y, player.z, isNight())
@@ -857,6 +1012,13 @@ class GameEngine(private val context: Context?) {
                     else if (b == BlockType.COAL_ORE || b == BlockType.IRON_ORE || b == BlockType.GOLD_ORE) addXp(6)
                 }
                 checkAndRecordAchievements()
+                explorationTracker.recordBlockMined(b)?.let { ev ->
+                    showToast(ev.toastText(lang))
+                    regionBannerTitle = if (lang == AppLanguage.AR) ev.arTitle else ev.enTitle
+                    regionBannerSubtitle = if (lang == AppLanguage.AR) ev.arSubtitle else ev.enSubtitle
+                    regionBannerColor = ev.colorHex
+                    regionBannerTimer = 2.8f
+                }
             }
         }
     }
@@ -1340,6 +1502,13 @@ class GameEngine(private val context: Context?) {
                 isInventoryOpen = isInventoryOpen,
                 isFishingCast = fishingCast,
                 worldIntroActive = worldIntroActive,
+                isDiscoveryOpen = isDiscoveryOpen,
+                regionBannerTitle = regionBannerTitle,
+                regionBannerSubtitle = regionBannerSubtitle,
+                regionBannerColor = regionBannerColor,
+                exploredChunksCount = explorationTracker.exploredChunkCount(),
+                discoveredResourcesCount = explorationTracker.discoveredResourceCount(),
+                discoveredRareZonesCount = explorationTracker.discoveredRareZoneCount(),
                 minimapBlips = if (settings.showMinimap) buildMinimapBlips() else emptyList(),
                 stats = playerStats,
                 quests = ProgressionSystem.buildQuestStates(playerStats, claimedQuests),
